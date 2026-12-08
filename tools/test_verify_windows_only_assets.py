@@ -40,16 +40,16 @@ class VerifyTests(unittest.TestCase):
         with zipfile.ZipFile(self.windows / "AppBundle.zip","w") as z:
             z.writestr("index.html","fixture")
         (self.windows / "michels_life_icon.ico").write_bytes(b"fixture")
-        self.manifest={"schema":"michelslab-windows-native-uia-v1","status":"PASS","source_commit":SHA,
+        self.manifest={"schema":"michelslab-windows-native-webview2-v2","status":"PASS","source_commit":SHA,
                        "setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),
-                       "installed_executable_sha256":"b"*64,"captures":[]}
+                       "installed_executable_sha256":sha(self.windows / f"MichelsLife-Portable-v{VERSION}.exe"),"checks":["synthetic-alarm-created","synthetic-alarm-persisted-after-reload"],"captures":[]}
         for i,(viewport,w,h) in enumerate((("wide",1500,950),("compact",1200,800))):
             for j,surface in enumerate(("home","about")):
                 name=f"windows-{viewport}-{surface}.png"
                 path=self.visual/name
                 png(path,w,h,i*2+j)
                 self.manifest["captures"].append({"surface":surface,"viewport":viewport,"path":name,
-                     "width":w,"height":h,"sha256":sha(path),"capture_method":"native-hwnd-printwindow","pid":10,"hwnd":20})
+                     "width":w,"height":h,"sha256":sha(path),"capture_method":"native-webview2-capturepreview","pid":10,"hwnd":20})
         self.write_manifest()
     def tearDown(self):
         self.tmp.cleanup()
@@ -85,6 +85,18 @@ class VerifyTests(unittest.TestCase):
         p=self.windows/f"MichelsLife-Setup-v{VERSION}.exe"
         p.write_bytes(p.read_bytes()+b"x")
         with self.assertRaisesRegex(ValueError,"checksum mismatch"): self.run_verify()
+    def test_installed_payload_must_match_portable(self):
+        self.manifest["installed_executable_sha256"]="b"*64
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"differs from canonical"): self.run_verify()
+    def test_semantic_runtime_persistence_required(self):
+        self.manifest["checks"]=[]
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"): self.run_verify()
+    def test_browser_surrogate_rejected(self):
+        self.manifest["captures"][0]["capture_method"]="headless-browser"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"unexpected capture source"): self.run_verify()
     def test_workflow_preserves_android_latest(self):
         text=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
         self.assertIn("--draft=false --latest=false",text)

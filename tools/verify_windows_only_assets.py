@@ -75,20 +75,23 @@ def verify(windows, visual, dist, version, source_sha, source_run, android_tag):
     require((windows / "michels_life_icon.ico").stat().st_size > 6, "invalid icon")
     manifest_path = visual / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
-    require(manifest.get("schema") == "michelslab-windows-native-uia-v1" and manifest.get("status") == "PASS", "native visual proof not accepted")
+    require(manifest.get("schema") == "michelslab-windows-native-webview2-v2" and manifest.get("status") == "PASS", "native visual proof not accepted")
     require(manifest.get("source_commit") == source_sha and manifest.get("setup_sha256") == digest(windows / names[0]), "native visual candidate mismatch")
-    require(SHA.fullmatch(str(manifest.get("installed_executable_sha256", ""))), "installed executable hash missing")
+    require(manifest.get("installed_executable_sha256") == digest(windows / names[2]), "installed executable differs from canonical Portable payload")
+    checks = manifest.get("checks")
+    require(isinstance(checks, list) and set(checks) == {"synthetic-alarm-created", "synthetic-alarm-persisted-after-reload"}, "synthetic runtime persistence proof missing")
     captures = manifest.get("captures")
     require(isinstance(captures, list) and len(captures) == 4, "native captures missing")
     expected = {(surface, viewport) for surface in ("home", "about") for viewport in ("wide", "compact")}
     found, hashes, dimensions, processes = set(), set(), set(), set()
+    viewport_dimensions = {}
     for capture in captures:
         surface, viewport = capture["surface"], capture["viewport"]
         key = (surface, viewport)
         require(key in expected and key not in found, "duplicate or unknown native surface")
         found.add(key)
         filename = f"windows-{viewport}-{surface}.png"
-        require(capture.get("path") == filename and capture.get("capture_method") == "native-hwnd-printwindow", "unexpected capture source")
+        require(capture.get("path") == filename and capture.get("capture_method") == "native-webview2-capturepreview", "unexpected capture source")
         path = visual / filename
         actual = digest(path)
         require(actual == capture.get("sha256") and actual not in hashes, "native image digest mismatch or duplicate")
@@ -96,10 +99,12 @@ def verify(windows, visual, dist, version, source_sha, source_run, android_tag):
         dims = png_dimensions(path)
         require(dims == (capture.get("width"), capture.get("height")), "native image dimensions mismatch")
         dimensions.add(dims)
+        require(viewport not in viewport_dimensions or viewport_dimensions[viewport] == dims, "inconsistent viewport size")
+        viewport_dimensions[viewport] = dims
         pid, hwnd = capture.get("pid"), capture.get("hwnd")
         require(type(pid) is int and pid > 0 and type(hwnd) is int and hwnd != 0, "native identity missing")
         processes.add((pid, hwnd))
-    require(found == expected and len(dimensions) >= 2 and len(processes) == 1, "native coverage incomplete")
+    require(found == expected and len(dimensions) == 2 and len(processes) == 1 and viewport_dimensions["wide"][0] > viewport_dimensions["compact"][0] and viewport_dimensions["wide"][1] > viewport_dimensions["compact"][1], "native coverage incomplete")
     require(not dist.exists(), "distribution staging directory already exists")
     dist.mkdir(parents=True)
     for name in names:
