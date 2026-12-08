@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 65,
-  "classified_files_total": 61,
+  "tracked_files_total": 71,
+  "classified_files_total": 67,
   "docs_content_inspected": 6,
   "large_docs_skipped": 0,
   "excluded_reports": 4,
@@ -12,16 +12,16 @@
     "config": 6,
     "document": 3,
     "index": 1,
-    "source": 3,
-    "test": 7,
+    "source": 5,
+    "test": 9,
     "unknown": 15,
-    "workflow": 22
+    "workflow": 24
   },
   "finding_counts": {
     "UNKNOWN_PURPOSE": 15
   },
   "finding_total": 15,
-  "inventory_fingerprint": "177e6a17291f459fdef99e1e911e46eb1b40c82f874340af38b61d3a34e1a890",
+  "inventory_fingerprint": "c0302e57a182ddf6f54baa5fe09a9926ee56e007cccaeaf94d40a699cfb24a7f",
   "evidence_fingerprint": "f4e08412a412de1ba975841631d89cea4ba8826308f71edef1756af376bbce62",
   "files": [
     {
@@ -151,6 +151,13 @@
       "blob": "fae2c99838ca4d107e70494935246f5d89186a7d"
     },
     {
+      "path": ".github/workflows/publish-life-windows-only-destination.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "11a2c3afc30c2c0d7cb3cda62e6c4512e22a12a8"
+    },
+    {
       "path": ".github/workflows/publisher-v3231-preflight.yml",
       "role": "workflow",
       "purpose": "GitHub Actions automation",
@@ -176,7 +183,14 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "affeca799a6df5f9506bb70841e4538a52111afb"
+      "blob": "7dbe33c9331ea4dcda10a3c6fcd1ac07f538b3d7"
+    },
+    {
+      "path": ".github/workflows/windows-only-publisher-preflight.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "3eaec7a391aadd49d75b202f1dd2c3ac0491c11c"
     },
     {
       "path": ".michelslab/GRANADA.md",
@@ -382,6 +396,13 @@
       "blob": "8ca0e7520aaa29098bc3df0833bba089a17c3d81"
     },
     {
+      "path": "tools/assemble_windows_update_unified.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "bc1bbdc97a7db5e7792f3a4195203c612b0edbd5"
+    },
+    {
       "path": "tools/ci_publish_file_steward.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -394,6 +415,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "0e79542fa340086eaee2f04b93516a73aa61f7ce"
+    },
+    {
+      "path": "tools/test_assemble_windows_update_unified.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "6fd5b5c9d4697e90017636ec4933056d32eec5ca"
     },
     {
       "path": "tools/test_ci_publish_file_steward.py",
@@ -442,14 +470,28 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "2ef0751ab744549d4f2738614adebe7d184dc9e0"
+      "blob": "741b2c090db13024a016e833ce41a880a78fd149"
+    },
+    {
+      "path": "tools/test_verify_windows_only_assets.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "6ca0e0adaecbdcad1044a414a7c40bb7e91c0c32"
     },
     {
       "path": "tools/verify_latest_life_release.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "8fb2b7f1124aa5755d8593eae3dbd92e897b621d"
+      "blob": "5a732df2b3f2dd3272b46bdde5d9ac02a5fb80df"
+    },
+    {
+      "path": "tools/verify_windows_only_assets.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "1a01999848491dc1a934138cd61d0329e854d6e4"
     }
   ],
   "findings": [
