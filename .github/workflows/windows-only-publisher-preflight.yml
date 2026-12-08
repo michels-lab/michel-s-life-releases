@@ -1,0 +1,23 @@
+name: Windows-only publisher preflight
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/publish-life-windows-only-destination.yml'
+      - '.github/workflows/windows-only-publisher-preflight.yml'
+      - 'tools/verify_windows_only_assets.py'
+      - 'tools/test_verify_windows_only_assets.py'
+      - 'tools/assemble_windows_update_unified.py'
+      - 'tools/test_assemble_windows_update_unified.py'
+permissions:
+  contents: read
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python tools/test_verify_windows_only_assets.py
+          python tools/test_assemble_windows_update_unified.py

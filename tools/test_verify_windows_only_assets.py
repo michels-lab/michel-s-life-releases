@@ -1,0 +1,166 @@
+import hashlib
+import json
+import struct
+import tempfile
+import unittest
+import zipfile
+import zlib
+from pathlib import Path
+from verify_windows_only_assets import verify, png_dimensions
+
+SHA = "a" * 40
+VERSION = "3.0.236"
+ANDROID = "v3.0.235-android-v0.2.24"
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def png(path, width, height, tone):
+    def chunk(kind, payload):
+        return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
+    raw = (b"\x00" + bytes([tone, 12, 30]) * width) * height
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",width,height,8,2,0,0,0)) + chunk(b"IDAT",zlib.compress(raw)) + chunk(b"IEND",b""))
+
+class VerifyTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.windows = self.root / "windows"
+        self.visual = self.root / "visual"
+        self.upgrade = self.root / "upgrade"
+        self.dist = self.root / "dist"
+        self.windows.mkdir()
+        self.visual.mkdir()
+        self.upgrade.mkdir()
+        (self.windows / "windows-source-sha.txt").write_text(SHA)
+        for name in (f"MichelsLife-Setup-v{VERSION}.exe",f"MichelsLife-Portable-v{VERSION}.exe",f"MichelsLife-v{VERSION}.exe"):
+            p = self.windows / name
+            p.write_bytes(b"MZ" + b"x" * 2000)
+            (self.windows / (name+".sha256")).write_text(f"{sha(p)}  {name}\n")
+        for name in ("MichelsLife-Installed-launch.txt","MichelsLife-Portable-launch.txt"):
+            (self.windows / name).write_text("LAUNCH PASS: fixture\nMINIMIZE/RELAUNCH PASS: fixture")
+        with zipfile.ZipFile(self.windows / "AppBundle.zip","w") as z:
+            z.writestr("index.html","fixture")
+        (self.windows / "michels_life_icon.ico").write_bytes(b"fixture")
+        self.manifest={"schema":"michelslab-windows-native-webview2-v2","status":"PASS","source_commit":SHA,
+                       "setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),
+                       "installed_executable_sha256":sha(self.windows / f"MichelsLife-Portable-v{VERSION}.exe"),"onboarding_confirmed":True,"unexpected_dialog":False,
+                       "checks":["fresh-onboarding-confirmed-and-persisted","synthetic-alarm-created","synthetic-alarm-persisted-after-reload"],"captures":[]}
+        for i,(viewport,w,h) in enumerate((("wide",1500,950),("compact",1200,800))):
+            for j,surface in enumerate(("home","about")):
+                name=f"windows-{viewport}-{surface}.png"
+                path=self.visual/name
+                png(path,w,h,i*2+j)
+                self.manifest["captures"].append({"surface":surface,"viewport":viewport,"path":name,
+                     "width":w,"height":h,"sha256":sha(path),"capture_method":"native-webview2-capturepreview","pid":10,"hwnd":20})
+        self.write_manifest()
+        self.migration={"schema":"michelslab-windows-upgrade-v1","status":"PASS","source_commit":SHA,"from_version":"3.0.235","prior_release_tag":ANDROID,"to_version":VERSION,
+                        "candidate_setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),"prior_setup_sha256":"2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51",
+                        "synthetic_backup_sha256":"d"*64,"profile_files_verified":3,
+                        "checks":["prior-stable-installed-and-launched","in-place-upgrade-preserves-prior-profile-bytes","synthetic-backup-preserved","upgraded-executable-launched","synthetic-backup-survives-relaunch","uninstall-preserves-synthetic-backup"]}
+        self.write_migration()
+        for name in ("prior-launch.txt","upgraded-launch.txt"):
+            (self.upgrade/name).write_text("LAUNCH PASS: fixture\nMINIMIZE/RELAUNCH PASS: fixture")
+    def write_migration(self):
+        (self.upgrade/"upgrade-manifest.json").write_text(json.dumps(self.migration))
+    def tearDown(self):
+        self.tmp.cleanup()
+    def write_manifest(self):
+        (self.visual/"manifest.json").write_text(json.dumps(self.manifest))
+    def run_verify(self):
+        verify(self.windows,self.visual,self.upgrade,self.dist,VERSION,SHA,123,ANDROID)
+    def test_exact_package_and_native_proof(self):
+        self.run_verify()
+        self.assertEqual(len(list(self.dist.iterdir())),9)
+        p=json.loads((self.dist/"release-provenance.json").read_text())
+        self.assertEqual(p["preserve_android_latest"],ANDROID)
+        self.assertEqual(len(p["assets_sha256"]),8)
+    def test_wrong_source(self):
+        self.manifest["source_commit"]="c"*40
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"candidate mismatch"): self.run_verify()
+    def test_failed_visual_gate(self):
+        self.manifest["status"]="FAIL"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"not accepted"): self.run_verify()
+    def test_tampered_png(self):
+        p=self.visual/self.manifest["captures"][0]["path"]
+        p.write_bytes(p.read_bytes()[:-1])
+        self.manifest["captures"][0]["sha256"]=sha(p)
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"truncated"): self.run_verify()
+    def test_duplicate_capture(self):
+        self.manifest["captures"][1]=self.manifest["captures"][0]
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"duplicate"): self.run_verify()
+    def test_tampered_exe(self):
+        p=self.windows/f"MichelsLife-Setup-v{VERSION}.exe"
+        p.write_bytes(p.read_bytes()+b"x")
+        with self.assertRaisesRegex(ValueError,"checksum mismatch"): self.run_verify()
+    def test_installed_payload_must_match_portable(self):
+        self.manifest["installed_executable_sha256"]="b"*64
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"differs from canonical"): self.run_verify()
+    def test_semantic_runtime_persistence_required(self):
+        self.manifest["checks"]=[]
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"): self.run_verify()
+    def test_old_or_missing_onboarding_proof_rejected(self):
+        self.manifest.pop("onboarding_confirmed")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"onboarding confirmation proof"): self.run_verify()
+    def test_unexpected_dialog_never_accepted(self):
+        self.manifest["unexpected_dialog"]=True
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"onboarding confirmation proof"): self.run_verify()
+    def test_duplicate_runtime_checkpoint_rejected(self):
+        self.manifest["checks"].append("synthetic-alarm-created")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"): self.run_verify()
+    def test_duplicate_upgrade_checkpoint_rejected(self):
+        self.migration["checks"].append(self.migration["checks"][0])
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade checks incomplete"): self.run_verify()
+    def test_browser_surrogate_rejected(self):
+        self.manifest["captures"][0]["capture_method"]="headless-browser"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"unexpected capture source"): self.run_verify()
+    def test_failed_upgrade_proof_rejected(self):
+        self.migration["status"]="FAIL"
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade proof not accepted"): self.run_verify()
+    def test_wrong_upgrade_setup_rejected(self):
+        self.migration["candidate_setup_sha256"]="a"*64
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade Setup mismatch"): self.run_verify()
+    def test_wrong_predecessor_version_rejected(self):
+        self.migration["from_version"]="3.0.234"
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"source/version mismatch"): self.run_verify()
+    def test_wrong_predecessor_digest_rejected(self):
+        self.migration["prior_setup_sha256"]="c"*64
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"prior public Setup digest mismatch"): self.run_verify()
+    def test_upgrade_must_preserve_existing_profile(self):
+        self.migration["profile_files_verified"]=0
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"profile byte proof missing"): self.run_verify()
+    def test_upgrade_missing_uninstall_preservation_rejected(self):
+        self.migration["checks"].pop()
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade checks incomplete"): self.run_verify()
+    def test_workflow_preserves_android_latest(self):
+        text=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
+        self.assertIn("--draft=false --latest",text)
+        self.assertNotIn("--draft=false --latest=false",text)
+        self.assertIn("--draft --latest=false",text)
+        self.assertIn("cmp -s",text)
+        self.assertIn("source_sha",text)
+        self.assertNotIn("--clobber",text)
+        self.assertIn("MichelsLife-Android-Direct-v0.2.24.apk",text)
+        self.assertIn("(.assets|length)==13",text)
+        self.assertIn("Android Direct 0.2.24 (versionCode 26)",text)
+        self.assertIn("assemble_windows_update_unified.py",text)
+
+if __name__=="__main__":
+    unittest.main()

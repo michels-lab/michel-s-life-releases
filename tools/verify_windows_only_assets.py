@@ -1,0 +1,163 @@
+"""Validate the same-run Windows candidate and native render evidence before publication."""
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import struct
+import zipfile
+import zlib
+from pathlib import Path
+
+SOURCE = "michels-lab/michel-s-life"
+SHA = re.compile(r"[0-9a-f]{64}")
+VERSION = re.compile(r"3\.0\.[0-9]+")
+# Release predecessor pins independently verified from the public release
+# metadata. Add a new pin only after the previous version is actually stable.
+UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
+                            "2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51")}
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def png_dimensions(path):
+    with path.open("rb") as f:
+        require(f.read(8) == b"\x89PNG\r\n\x1a\n", "invalid PNG signature")
+        width = height = 0
+        seen_data = False
+        while True:
+            length_bytes = f.read(4)
+            require(len(length_bytes) == 4, "truncated PNG")
+            length = struct.unpack(">I", length_bytes)[0]
+            require(length <= 64 * 1024 * 1024, "oversized PNG chunk")
+            kind = f.read(4)
+            data = f.read(length)
+            crc = f.read(4)
+            require(len(kind) == 4 and len(data) == length and len(crc) == 4, "truncated PNG chunk")
+            require(zlib.crc32(kind + data) == struct.unpack(">I", crc)[0], "PNG CRC mismatch")
+            if not width:
+                require(kind == b"IHDR" and length == 13, "PNG lacks IHDR")
+                width, height = struct.unpack(">II", data[:8])
+                require(640 <= width <= 3000 and 480 <= height <= 2000, "PNG dimensions invalid")
+            if kind == b"IDAT":
+                seen_data = True
+            if kind == b"IEND":
+                require(length == 0 and seen_data and not f.read(1), "incomplete PNG")
+                return width, height
+
+def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
+    require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
+    prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
+    require(re.fullmatch(r"[0-9a-f]{40}", source_sha), "invalid source SHA")
+    require(type(source_run) is int and source_run > 0, "invalid source run")
+    require(re.fullmatch(r"v3\.0\.[0-9]+-android-v0\.2\.[0-9]+", android_tag), "invalid preserved Android tag")
+    require((windows / "windows-source-sha.txt").read_text(encoding="utf-8-sig").strip() == source_sha, "Windows source mismatch")
+    names = []
+    for filename in (f"MichelsLife-Setup-v{version}.exe", f"MichelsLife-Portable-v{version}.exe", f"MichelsLife-v{version}.exe"):
+        binary = windows / filename
+        require(binary.is_file() and binary.stat().st_size > 1024, "missing Windows binary")
+        with binary.open("rb") as f:
+            require(f.read(2) == b"MZ", "not a Windows executable")
+        fields = (windows / (filename + ".sha256")).read_text(encoding="utf-8-sig").split()
+        require(len(fields) == 2 and SHA.fullmatch(fields[0]) and fields[1].lstrip("*") == filename, "checksum filename mismatch")
+        require(digest(binary) == fields[0], "binary checksum mismatch")
+        names.extend([filename, filename + ".sha256"])
+    require(digest(windows / names[2]) == digest(windows / names[4]), "portable alias differs")
+    for name in ("MichelsLife-Installed-launch.txt", "MichelsLife-Portable-launch.txt"):
+        evidence = (windows / name).read_text(encoding="utf-8-sig")
+        require("LAUNCH PASS:" in evidence and "MINIMIZE/RELAUNCH PASS:" in evidence, "runtime proof missing")
+    names.extend(["AppBundle.zip", "michels_life_icon.ico"])
+    with zipfile.ZipFile(windows / "AppBundle.zip") as archive:
+        require("index.html" in archive.namelist() and archive.testzip() is None, "invalid AppBundle")
+    require((windows / "michels_life_icon.ico").stat().st_size > 6, "invalid icon")
+    manifest_path = visual / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    require(manifest.get("schema") == "michelslab-windows-native-webview2-v2" and manifest.get("status") == "PASS", "native visual proof not accepted")
+    require(manifest.get("source_commit") == source_sha and manifest.get("setup_sha256") == digest(windows / names[0]), "native visual candidate mismatch")
+    require(manifest.get("installed_executable_sha256") == digest(windows / names[2]), "installed executable differs from canonical Portable payload")
+    require(manifest.get("onboarding_confirmed") is True and manifest.get("unexpected_dialog") is False,
+            "fresh native onboarding confirmation proof missing or contradictory")
+    checks = manifest.get("checks")
+    required_checks = {"fresh-onboarding-confirmed-and-persisted", "synthetic-alarm-created",
+                       "synthetic-alarm-persisted-after-reload"}
+    require(isinstance(checks, list) and len(checks) == len(required_checks) and
+            all(isinstance(check, str) for check in checks) and set(checks) == required_checks,
+            "synthetic runtime persistence proof missing")
+    captures = manifest.get("captures")
+    require(isinstance(captures, list) and len(captures) == 4, "native captures missing")
+    expected = {(surface, viewport) for surface in ("home", "about") for viewport in ("wide", "compact")}
+    found, hashes, dimensions, processes = set(), set(), set(), set()
+    viewport_dimensions = {}
+    for capture in captures:
+        surface, viewport = capture["surface"], capture["viewport"]
+        key = (surface, viewport)
+        require(key in expected and key not in found, "duplicate or unknown native surface")
+        found.add(key)
+        filename = f"windows-{viewport}-{surface}.png"
+        require(capture.get("path") == filename and capture.get("capture_method") == "native-webview2-capturepreview", "unexpected capture source")
+        path = visual / filename
+        actual = digest(path)
+        require(actual == capture.get("sha256") and actual not in hashes, "native image digest mismatch or duplicate")
+        hashes.add(actual)
+        dims = png_dimensions(path)
+        require(dims == (capture.get("width"), capture.get("height")), "native image dimensions mismatch")
+        dimensions.add(dims)
+        require(viewport not in viewport_dimensions or viewport_dimensions[viewport] == dims, "inconsistent viewport size")
+        viewport_dimensions[viewport] = dims
+        pid, hwnd = capture.get("pid"), capture.get("hwnd")
+        require(type(pid) is int and pid > 0 and type(hwnd) is int and hwnd != 0, "native identity missing")
+        processes.add((pid, hwnd))
+    require(found == expected and len(dimensions) == 2 and len(processes) == 1 and viewport_dimensions["wide"][0] > viewport_dimensions["compact"][0] and viewport_dimensions["wide"][1] > viewport_dimensions["compact"][1], "native coverage incomplete")
+    upgrade_path = upgrade / "upgrade-manifest.json"
+    migration = json.loads(upgrade_path.read_text(encoding="utf-8-sig"))
+    require(migration.get("schema") == "michelslab-windows-upgrade-v1" and migration.get("status") == "PASS", "installed upgrade proof not accepted")
+    require(migration.get("source_commit") == source_sha and migration.get("from_version") == prior_version and migration.get("prior_release_tag") == prior_tag and migration.get("to_version") == version, "installed upgrade source/version mismatch")
+    require(migration.get("candidate_setup_sha256") == digest(windows / names[0]), "installed upgrade Setup mismatch")
+    require(migration.get("prior_setup_sha256") == prior_hash, "prior public Setup digest mismatch")
+    require(SHA.fullmatch(str(migration.get("synthetic_backup_sha256", ""))), "upgrade digest proof missing")
+    require(type(migration.get("profile_files_verified")) is int and migration["profile_files_verified"] >= 2, "prior profile byte proof missing")
+    required = {"prior-stable-installed-and-launched", "in-place-upgrade-preserves-prior-profile-bytes",
+                "synthetic-backup-preserved", "upgraded-executable-launched", "synthetic-backup-survives-relaunch",
+                "uninstall-preserves-synthetic-backup"}
+    upgrade_checks = migration.get("checks")
+    require(isinstance(upgrade_checks,list) and len(upgrade_checks)==len(required) and
+            all(isinstance(check,str) for check in upgrade_checks) and set(upgrade_checks)==required,
+            "installed upgrade checks incomplete")
+    for filename in ("prior-launch.txt", "upgraded-launch.txt"):
+        evidence=(upgrade / filename).read_text(encoding="utf-8-sig")
+        require("LAUNCH PASS:" in evidence and "MINIMIZE/RELAUNCH PASS:" in evidence, "installed upgrade launch proof missing")
+    require(not dist.exists(), "distribution staging directory already exists")
+    dist.mkdir(parents=True)
+    for name in names:
+        shutil.copyfile(windows / name, dist / name)
+    provenance = {"schema": 1, "product": "Michel's Life", "platform": "windows",
+                  "source_repo": SOURCE, "source_sha": source_sha, "source_run": source_run,
+                  "windows_version": version, "preserve_android_latest": android_tag,
+                  "installed_executable_sha256": manifest["installed_executable_sha256"],
+                  "native_visual_manifest_sha256": digest(manifest_path),
+                  "installed_upgrade_manifest_sha256": digest(upgrade_path),
+                  "upgrade_from_public_tag": prior_tag, "upgrade_from_public_setup_sha256": prior_hash,
+                  "assets_sha256": {name: digest(dist / name) for name in names}}
+    (dist / "release-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--windows", type=Path, required=True)
+    parser.add_argument("--visual", type=Path, required=True)
+    parser.add_argument("--upgrade", type=Path, required=True)
+    parser.add_argument("--dist", type=Path, required=True)
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--sha", required=True)
+    parser.add_argument("--run", type=int, required=True)
+    parser.add_argument("--android-tag", required=True)
+    args = parser.parse_args()
+    verify(args.windows, args.visual, args.upgrade, args.dist, args.version, args.sha, args.run, args.android_tag)
+    print("PASS: exact Windows package and actual native visual manifest verified")

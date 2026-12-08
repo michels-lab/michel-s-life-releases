@@ -63,6 +63,46 @@ class LatestStableVerifier(unittest.TestCase):
         x["tag_name"]="louderme-v3.0.231-android-v0.2.20"
         with self.assertRaises(ValueError):v.model(x)
 
+    def test_exact_carried_android_provenance(self):
+        rel=fixture(236,24)
+        for asset in rel["assets"]:
+            if asset["name"] in v.ANDROID_PINS:
+                asset["digest"]="sha256:"+v.ANDROID_PINS[asset["name"]]
+        m,p,manifest=data_pair(rel)
+        with self.assertRaisesRegex(ValueError,"independent carried Android"):
+            v.metadata(rel,m,p,manifest)
+        p.update(schema=2,android_source_sha=v.ANDROID_SOURCE,android_source_run=v.ANDROID_RUN,
+                 android_publisher_run=v.ANDROID_PUBLISHER,android_carried_from=v.OLD_TAG,
+                 android_prior_provenance_sha256=v.OLD_PROVENANCE)
+        manifest["sourceSha"]=v.ANDROID_SOURCE
+        self.assertEqual(v.metadata(rel,m,p,manifest),(45245978185,45256957584,"a"*40))
+        manifest["sourceSha"]="a"*40
+        with self.assertRaisesRegex(ValueError,"Android APK manifest"):
+            v.metadata(rel,m,p,manifest)
+        manifest["sourceSha"]=v.ANDROID_SOURCE
+        p["android_source_run"]=123
+        with self.assertRaisesRegex(ValueError,"independent carried Android"):
+            v.metadata(rel,m,p,manifest)
+
+    def test_post_publication_verifier_cannot_accept_old_latest(self):
+        old=v.model(fixture(235,24))
+        with self.assertRaisesRegex(ValueError,"completed publisher tag"):
+            v.publication_identity(old,expected_tag=v.NEW_TAG)
+        new=v.model(fixture(236,24))
+        with self.assertRaisesRegex(ValueError,"completed publisher run"):
+            v.publication_identity(new,{"publisher_run":2},v.NEW_TAG,3)
+        v.publication_identity(new,{"publisher_run":3},v.NEW_TAG,3)
+
+    def test_post_publication_workflow_waits_for_successful_publisher(self):
+        text=(HERE.parent/".github/workflows/verify-life-unified-release.yml").read_text()
+        self.assertIn("workflow_run:",text)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'",text)
+        self.assertIn("--expected-publisher-run",text)
+        self.assertNotIn("release-intents/windows-only-v*.txt",text)
+
+    def test_unpinned_new_pair_rejected(self):
+        with self.assertRaises(ValueError):v.model(fixture(237,24))
+
     def test_malformed_asset_inventory_or_missing_digest_fails_closed(self):
         x=fixture();x["assets"].pop()
         with self.assertRaises(ValueError):v.model(x)

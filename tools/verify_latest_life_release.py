@@ -25,6 +25,11 @@ GATES=(
     "GRANADA Settings live color persistence",
     "GRANADA classical Focus excerpts")
 JOBS=("exact-source","windows / build","android / android","signed-native-android15")
+WINDOWS_GATES=("Source validation","UI smoke","GRANADA Settings live color persistence",
+    "GRANADA classical Focus excerpts","GRANADA - Story Focus touch provenance","GRANADA Data Health and recovery safety")
+WINDOWS_JOBS=("installed-windows / build","installed-windows / upgrade-existing-install")
+from assemble_windows_update_unified import (NEW_TAG, OLD_TAG, ANDROID_PINS, OLD_PROVENANCE,
+    ANDROID_SOURCE, ANDROID_RUN, ANDROID_PUBLISHER)
 
 
 def cmd(*args, quiet=False):
@@ -44,7 +49,7 @@ def model(latest):
     if not match:
         raise ValueError("latest tag must be an official unified product tag")
     windows,android=map(int,match.groups())
-    if windows<230 or android<19 or windows-android!=211:
+    if windows<230 or android<19 or (windows-android!=211 and latest.get("tag_name")!=NEW_TAG):
         raise ValueError("version pairing does not match canonical release sequence")
     w,v=f"3.0.{windows}",f"0.2.{android}"
     title=latest.get("name") or ""
@@ -91,7 +96,18 @@ def metadata(latest,m,provenance,manifest):
     for name,digest in m["files"].items():
         if name!="release-provenance.json" and hashes.get(name)!=digest:
             raise ValueError("release asset hash drift: "+name)
-    if (manifest.get("sourceSha")!=sha or
+    carried = m["tag"] == NEW_TAG
+    android_sha = sha
+    if carried:
+        if (provenance.get("schema") != 2 or provenance.get("android_source_sha") != ANDROID_SOURCE or
+            provenance.get("android_source_run") != ANDROID_RUN or provenance.get("android_publisher_run") != ANDROID_PUBLISHER or
+            provenance.get("android_carried_from") != OLD_TAG or provenance.get("android_prior_provenance_sha256") != OLD_PROVENANCE or
+            any(hashes.get(n) != h for n,h in ANDROID_PINS.items())):
+            raise ValueError("independent carried Android provenance mismatch")
+        android_sha = ANDROID_SOURCE
+    elif provenance.get("schema",1) != 1:
+        raise ValueError("unrecognized unified provenance schema")
+    if (manifest.get("sourceSha")!=android_sha or
         manifest.get("versionName")!=m["android"] or
         manifest.get("versionCode")!=m["code"] or
         manifest.get("signerCertSha256")!=CERT or
@@ -103,21 +119,29 @@ def metadata(latest,m,provenance,manifest):
     return run,publish,sha
 
 
-def real_runs(source_run,publisher_run,sha):
+def real_runs(source_run,publisher_run,sha,carried=False):
     src=api(f"repos/{SOURCE}/actions/runs/{source_run}")
     pub=api(f"repos/{REPO}/actions/runs/{publisher_run}")
     if src.get("head_sha")!=sha or src.get("conclusion")!="success" or src.get("event")!="push":
         raise ValueError("source run is not same SHA, completed and green")
     if pub.get("conclusion")!="success" or pub.get("event")!="push":
         raise ValueError("publisher run did not succeed")
+    if carried and (src.get("head_branch")!="main" or src.get("name")!="Windows first — exact candidate installer"):
+        raise ValueError("Windows carry-forward must originate from exact main installer workflow")
     jobs=api(f"repos/{SOURCE}/actions/runs/{source_run}/jobs?per_page=100")["jobs"]
-    for job in JOBS:
+    for job in WINDOWS_JOBS if carried else JOBS:
         if not any(x.get("name")==job and x.get("conclusion")=="success" for x in jobs):
             raise ValueError("exact source native/build job not green: "+job)
     checks=api(f"repos/{SOURCE}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
-    for gate in GATES:
+    for gate in WINDOWS_GATES if carried else GATES:
         if not any(x.get("name")==gate and x.get("head_sha")==sha and x.get("conclusion")=="success" for x in checks):
             raise ValueError("source SHA product gate not green: "+gate)
+    if carried:
+        previous=api(f"repos/{REPO}/releases/tags/{OLD_TAG}")
+        prior=model(previous)
+        if any(prior["files"].get(n)!=h for n,h in ANDROID_PINS.items()) or prior["files"].get("release-provenance.json")!=OLD_PROVENANCE:
+            raise ValueError("original Android public release identity changed")
+        real_runs(ANDROID_RUN,ANDROID_PUBLISHER,ANDROID_SOURCE)
 
 
 def hash_file(path):
@@ -138,10 +162,20 @@ def sidecar(directory,name,expected):
         raise ValueError("checksum sidecar changed on GitHub")
 
 
-def verify(repo,directory):
+def publication_identity(m, provenance=None, expected_tag=None, expected_publisher_run=None):
+    if expected_tag is not None and m["tag"] != expected_tag:
+        raise ValueError("latest public release does not match completed publisher tag")
+    if provenance is not None and expected_publisher_run is not None and provenance.get("publisher_run") != expected_publisher_run:
+        raise ValueError("public release provenance does not match completed publisher run")
+
+
+def verify(repo,directory,expected_tag=None,expected_publisher_run=None):
     if repo!=REPO: raise ValueError("refuse foreign release repository")
+    if (expected_tag is None) != (expected_publisher_run is None):
+        raise ValueError("expected publication tag and run must be supplied together")
     latest=api(f"repos/{REPO}/releases/latest")
     m=model(latest)
+    publication_identity(m,expected_tag=expected_tag)
     directory.mkdir(parents=True,exist_ok=True)
     binaries=(
       f"MichelsLife-Setup-v{m['windows']}.exe",
@@ -159,8 +193,10 @@ def verify(repo,directory):
     for binary in binaries:sidecar(directory,binary,m["files"])
     manifest=json.loads((directory/f"android-v{m['android']}-manifest.json").read_text())
     provenance=json.loads((directory/"release-provenance.json").read_text())
+    publication_identity(m,provenance,expected_tag,expected_publisher_run)
     source_run,publisher_run,sha=metadata(latest,m,provenance,manifest)
-    real_runs(source_run,publisher_run,sha)
+    carried = m["tag"] == NEW_TAG
+    real_runs(source_run,publisher_run,sha,carried)
     sdk=Path(os.environ["ANDROID_HOME"])/"build-tools"/"36.0.0"
     apk=directory/binaries[2]
     sig=cmd(str(sdk/"apksigner"),"verify","--verbose","--print-certs",str(apk))
@@ -170,12 +206,14 @@ def verify(repo,directory):
     badging=cmd(str(sdk/"aapt"),"dump","badging",str(apk))
     for part in (f"name='{PKG}'",f"versionCode='{m['code']}'",f"versionName='{m['android']}'"):
         if part not in badging:raise ValueError("installed APK badging does not match: "+part)
-    print(f"VERIFIED_LATEST_PUBLIC_STABLE: {m['tag']} 13 assets, source run {source_run} and publisher run {publisher_run} SUCCESS; nine exact-SHA gates, four native/build jobs, three real binary checksums, pinned production Android signer. Physical owner acceptance NOT implied.")
+    print(f"VERIFIED_LATEST_PUBLIC_STABLE: {m['tag']} 13 assets, source run {source_run} and publisher run {publisher_run} SUCCESS; exact platform-specific source gates, three real binary checksums, pinned production Android signer. Physical owner acceptance NOT implied.")
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--repo",default=REPO)
     p.add_argument("--directory",type=Path,default=Path("artifacts/verified-latest"))
+    p.add_argument("--expected-tag")
+    p.add_argument("--expected-publisher-run",type=int)
     a=p.parse_args()
-    verify(a.repo,a.directory)
+    verify(a.repo,a.directory,a.expected_tag,a.expected_publisher_run)
