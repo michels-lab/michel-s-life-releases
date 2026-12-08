@@ -53,6 +53,33 @@ def png_dimensions(path):
                 require(length == 0 and seen_data and not f.read(1), "incomplete PNG")
                 return width, height
 
+def verify_about_identity(manifest, resize_by_view):
+    # Match NativeAboutEvidence.Accept in the exact source host and bind both
+    # records to the measured CSS viewports (the host emits wide, then compact).
+    metrics = manifest.get("about_metrics")
+    require(isinstance(metrics, list) and len(metrics) == 2,
+            "native About identity metrics missing")
+    def number(obj, key):
+        value = obj.get(key) if isinstance(obj, dict) else None
+        return value if type(value) is int else 0
+    for slot, m in zip(("wide", "compact"), metrics):
+        require(isinstance(m, dict) and all(m.get(k) is True for k in
+                ("pane", "avatar", "lab", "product", "author")),
+                "native About identity incomplete: " + slot)
+        p, lab, product = (m.get(k) for k in ("portrait", "labSize", "productSize"))
+        require(number(p, "width") == 1440 and number(p, "height") == 1920
+                and number(p, "renderWidth") >= 170 and number(p, "renderHeight") >= 220,
+                "native About canonical portrait missing: " + slot)
+        require(all(number(part, "width") > 100 and number(part, "renderWidth") > 0
+                    for part in (lab, product)), "native About logo missing: " + slot)
+        require(number(m, "socialCount") == 5 and number(m, "socialIcons") == 5,
+                "native About social labels/icons missing: " + slot)
+        resize = resize_by_view[slot]
+        require((number(m, "viewportWidth"), number(m, "viewportHeight")) ==
+                (resize["viewportWidth"], resize["viewportHeight"]),
+                "native About viewport mismatch: " + slot)
+
+
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
     require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
     prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
@@ -150,6 +177,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     require(by_view["wide"]["viewportWidth"]-by_view["compact"]["viewportWidth"]>=24
             and by_view["wide"]["viewportHeight"]-by_view["compact"]["viewportHeight"]>=24,
             "native CSS viewport separation too small")
+    verify_about_identity(manifest, by_view)
     upgrade_path = upgrade / "upgrade-manifest.json"
     migration = json.loads(upgrade_path.read_text(encoding="utf-8-sig"))
     require(migration.get("schema") == "michelslab-windows-upgrade-v1" and migration.get("status") == "PASS", "installed upgrade proof not accepted")
