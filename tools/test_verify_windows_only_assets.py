@@ -53,6 +53,14 @@ class VerifyTests(unittest.TestCase):
                 png(path,w,h,i*2+j)
                 self.manifest["captures"].append({"surface":surface,"viewport":viewport,"path":name,
                      "width":w,"height":h,"sha256":sha(path),"capture_method":"native-webview2-capturepreview","pid":10,"hwnd":20})
+        self.manifest["resize_metrics"]=[
+            dict(viewport=slot,requestedWidth=w+16,requestedHeight=h+39,
+                 actualWindowWidth=w+16,actualWindowHeight=h+39,webWidth=w,webHeight=h,
+                 viewportWidth=w,viewportHeight=h,workWidth=1920,workHeight=1040,dpi=96,windowState="Normal")
+            for slot,w,h in (("wide",1500,950),("compact",1200,800))]
+        self.display={"schema":"michelslab-native-display-preflight-v1","status":"PASS",
+                      "final":{"width":1920,"height":1080,"workWidth":1920,"workHeight":1040}}
+        self.write_display()
         self.write_manifest()
         self.migration={"schema":"michelslab-windows-upgrade-v1","status":"PASS","source_commit":SHA,"from_version":"3.0.235","prior_release_tag":ANDROID,"to_version":VERSION,
                         "candidate_setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),"prior_setup_sha256":"2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51",
@@ -65,6 +73,23 @@ class VerifyTests(unittest.TestCase):
         (self.upgrade/"upgrade-manifest.json").write_text(json.dumps(self.migration))
     def tearDown(self):
         self.tmp.cleanup()
+    def write_display(self):
+        (self.visual/"display-preflight.json").write_text(json.dumps(self.display))
+    def test_missing_display_preflight_rejected(self):
+        (self.visual/"display-preflight.json").unlink()
+        with self.assertRaisesRegex(ValueError,"missing real display"): self.run_verify()
+    def test_failed_display_preflight_rejected(self):
+        self.display["status"]="FAIL";self.write_display()
+        with self.assertRaisesRegex(ValueError,"preflight not accepted"): self.run_verify()
+    def test_identical_css_viewports_rejected(self):
+        self.manifest["resize_metrics"][1]["viewportWidth"]=1500
+        self.manifest["resize_metrics"][1]["viewportHeight"]=950
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"CSS viewport separation"): self.run_verify()
+    def test_wrong_webview_dimensions_rejected(self):
+        self.manifest["resize_metrics"][1]["webWidth"]=1201
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"dimensions disagree"): self.run_verify()
     def write_manifest(self):
         (self.visual/"manifest.json").write_text(json.dumps(self.manifest))
     def run_verify(self):
