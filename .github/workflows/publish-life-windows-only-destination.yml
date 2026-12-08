@@ -1,4 +1,4 @@
-name: Publish verified Windows-only Michel's Life (destination-owned)
+name: Publish verified Michel's Life Windows update + unchanged Android (destination-owned)
 on:
   push:
     branches: [main]
@@ -9,7 +9,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: michelslife-windows-only-publication
+  group: michelslife-unified-publication
   cancel-in-progress: false
 jobs:
   publish:
@@ -37,8 +37,9 @@ jobs:
           source_sha="$(jq -er '.source_sha|select(type=="string" and test("^[0-9a-f]{40}$"))' "$intent")"
           android_tag="$(jq -er '.preserve_android_latest|select(type=="string" and test("^v3\\.0\\.[0-9]+-android-v0\\.2\\.[0-9]+$"))' "$intent")"
           test "$(gh api "repos/$DESTINATION/releases/latest" --jq '.tag_name')" = "$android_tag"
-          test "$((10#${version##*.}))" -gt "$((10#235))"
-          printf 'VERSION=%s\nTAG=v%s\nSOURCE_RUN=%s\nSOURCE_SHA=%s\nANDROID_TAG=%s\n' "$version" "$version" "$source_run" "$source_sha" "$android_tag" >> "$GITHUB_ENV"
+          test "$version" = "3.0.236"
+          test "$android_tag" = "v3.0.235-android-v0.2.24"
+          printf 'VERSION=%s\nTAG=v%s-android-v0.2.24\nSOURCE_RUN=%s\nSOURCE_SHA=%s\nANDROID_TAG=%s\n' "$version" "$version" "$source_run" "$source_sha" "$android_tag" >> "$GITHUB_ENV"
       - name: Require exact main source and every applicable Windows gate
         shell: bash
         run: |
@@ -82,7 +83,21 @@ jobs:
           python3 tools/verify_windows_only_assets.py --windows windows --visual visual --upgrade upgrade --dist dist --version "$VERSION" --sha "$SOURCE_SHA" --run "$SOURCE_RUN" --android-tag "$ANDROID_TAG"
           curl --fail --silent --show-error --location "https://raw.githubusercontent.com/$SOURCE/$SOURCE_SHA/docs/releases/v$VERSION.md" -o notes.md
           test -s notes.md
-      - name: Create complete draft, compare all uploaded bytes, publish Windows without moving Android latest
+      - name: Carry forward immutable signed Android package and verify both platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$DESTINATION/releases/tags/$ANDROID_TAG" > previous.json
+          mkdir android
+          gh release download "$ANDROID_TAG" --repo "$DESTINATION" --dir android --pattern 'MichelsLife-Android-Direct-v0.2.24.apk*' --pattern 'android-v0.2.24-manifest.json' --pattern 'android-signing-certificate-v0.2.24.txt' --pattern 'release-provenance.json'
+          python3 tools/assemble_windows_update_unified.py --dist dist --android android --previous previous.json --publisher-run "$GITHUB_RUN_ID"
+          apk=dist/MichelsLife-Android-Direct-v0.2.24.apk
+          (cd dist && sha256sum -c MichelsLife-Android-Direct-v0.2.24.apk.sha256)
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" > signer.txt
+          test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signer.txt | tr -d ':' | tr '[:upper:]' '[:lower:]')" = "36a9f5144243d14ebade9d38559cfd7d4d9207c1edba01e6f0fbdd5f076a50fa"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -Eq "name='com.michelslab.michelslife' versionCode='26' versionName='0.2.24'"
+          printf '\n\n## Android Direct 0.2.24 (versionCode 26)\nUnchanged verified production-signed APK carried forward byte-for-byte from v3.0.235-android-v0.2.24. No Android rebuild or upgrade required.\n' >> notes.md
+      - name: Create complete unified draft, compare all uploaded bytes and publish
         shell: bash
         run: |
           set -euo pipefail
@@ -94,15 +109,29 @@ jobs:
           set -e
           test "$code" -ne 0
           grep -q 'HTTP 404' <<<"$result"
-          gh release create "$TAG" dist/* --repo "$DESTINATION" --target main --draft --latest=false --title "Michel's Life — Windows $VERSION" --notes-file notes.md
+          gh release create "$TAG" dist/* --repo "$DESTINATION" --target main --draft --latest=false --title "Michel's Life — Windows v$VERSION + Android v0.2.24" --notes-file notes.md
           gh release view "$TAG" --repo "$DESTINATION" --json isDraft,isPrerelease,assets > draft.json
-          jq -e '.isDraft==true and .isPrerelease==false and (.assets|length)==9' draft.json
+          jq -e '.isDraft==true and .isPrerelease==false and (.assets|length)==13' draft.json
           mkdir downloaded
           gh release download "$TAG" --repo "$DESTINATION" --dir downloaded --pattern '*'
           for asset in dist/*; do cmp -s "$asset" "downloaded/$(basename "$asset")"; done
           test "$(gh api "repos/$DESTINATION/releases/latest" --jq '.tag_name')" = "$ANDROID_TAG"
-          gh release edit "$TAG" --repo "$DESTINATION" --draft=false --latest=false
+          gh release edit "$TAG" --repo "$DESTINATION" --draft=false --latest
           gh release view "$TAG" --repo "$DESTINATION" --json isDraft,isPrerelease,assets > public.json
-          jq -e '.isDraft==false and .isPrerelease==false and (.assets|length)==9' public.json
-          test "$(gh api "repos/$DESTINATION/releases/latest" --jq '.tag_name')" = "$ANDROID_TAG"
-          echo "WINDOWS_ONLY_RELEASE_VERIFIED: $TAG $SOURCE_SHA ; preserved Android latest $ANDROID_TAG"
+          jq -e '.isDraft==false and .isPrerelease==false and (.assets|length)==13' public.json
+          test "$(gh api "repos/$DESTINATION/releases/latest" --jq '.tag_name')" = "$TAG"
+          gh api "repos/$DESTINATION/releases/tags/$TAG" > published.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from hashlib import file_digest
+          public=json.loads(Path("published.json").read_text())
+          assets=public["assets"]
+          expected={}
+          for path in Path("dist").iterdir():
+              with path.open("rb") as stream:
+                  expected[path.name]="sha256:"+file_digest(stream,"sha256").hexdigest()
+          assert len(assets)==len(expected)==13
+          assert {a["name"]:a["digest"] for a in assets}==expected
+          PY
+          echo "UNIFIED_WINDOWS_UPDATE_VERIFIED: $TAG $SOURCE_SHA ; Android bytes preserved from $ANDROID_TAG"
