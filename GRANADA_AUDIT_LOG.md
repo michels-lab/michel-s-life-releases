@@ -1,5 +1,9 @@
 # Michel's Life Releases — GRANADA policy audit log
 
+## 2026-12-08 — GRANADA: Windows-first unified distribution
+
+Master standard requires a unified public tag; earlier Windows-only proposal was rejected in favor of a Windows-first source build carrying the four exact published Android 0.2.24 assets, plus pinned prior provenance, signer, versionCode and package. PR #25 commits `f9bbb9c5` and `23c7b3bb` implement the byte-preserving assembly, 13-file inventory, independent source lineage, exact post-publication tag/run check and backward-compatible verifier. Exact-head offline CI [25 tests](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48173696892) and [10 tests](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48173696922) PASS; merged `02f5ff01c4bd473c82223cecc4f9ee4092c4ebb9`, verified on main. No release intent or binaries changed. Public latest independently checked by metadata: 3.0.235 / 0.2.24, 13 assets, final. Actual next Windows candidate #248 remains blocked by installed About visual acceptance; no publication or physical user acceptance claimed.
+
 ## 2026-10-20 — GRANADA GRANDE (owner directive)
 
 The owner mandated larger, more ambitious GRANADA packages across all repositories. This distribution-only repository has adopted the master standard and local `.michelslab/GRANADA.md`. Its allowed blocks are coherent non-destructive packages of manifest/asset provenance, signature/checksum verification, upgrade compatibility and documentation QA — NOT app UI/code changes or unauthorized publication. No tags, binaries, current release, signing material or update metadata were altered by this governance update.

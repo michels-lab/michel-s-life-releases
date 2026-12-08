@@ -2,15 +2,23 @@
 
 This public repository is the official customer-facing binary/update channel exclusively for **Michel's Life**. Application source code and development history live in the separate app repository.
 
-## ÚLTIMA RELEASE ESTABLE — Windows 3.0.231 + Android Direct 0.2.20
+## ÚLTIMA RELEASE ESTABLE — Windows 3.0.235 + Android Direct 0.2.24
 
-**[Descargar ahora 3.0.231 / 0.2.20 (code22)](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.231-android-v0.2.20)**. Publicada **23 de noviembre de 2026, 20:13:17 UTC** (14:13 México centro). Confirmada en GitHub Releases API como `latest`: `draft=false`, `prerelease=false` y **13 assets públicos**, incluido Windows Setup/Portable, APK Android de distribución Direct con certificado permanente y checksum SHA-256, AppBundle y manifiesto de procedencia.
+**[Descargar 3.0.235 / 0.2.24 (versionCode 26)](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24)**. Publicada el 27 de noviembre de 2026 a las 09:33:26 UTC; GitHub Releases API comprobada el 8 de diciembre: final, no draft/prerelease, 13 assets oficiales. Windows Setup/Portable y APK de producción, con checksums SHA-256 y procedencia. Conserva diseño, controles de ambiente visibles, campanas diferenciadas de trabajo/descanso, 18 grabaciones y Settings Android compacto. [Fuente exacta](https://github.com/michels-lab/michel-s-life/commit/f215871229b262abe79b86efa87131692f25e0eb), [pipeline](https://github.com/michels-lab/michel-s-life/actions/runs/45972159767), [publicador](https://github.com/michels-lab/michel-s-life-releases/actions/runs/45972226615). La aceptación física y de cuentas reales sigue pendiente; avance integral 8/15 (53%).
+
+**Siguiente release aún NO publicada.** La ruta integrada en [PR #25](https://github.com/michels-lab/michel-s-life-releases/pull/25) admite Windows 3.0.236 + Android 0.2.24 solamente tras gates Windows completos y reutiliza exactamente los bytes firmados de Android de esta estable. Un solo tag público, 13 assets, procedencia independiente de cada plataforma. El merge de tooling no autoriza ni ejecuta publicación por sí mismo.
+
+---
+
+## Historial — Windows 3.0.231 + Android Direct 0.2.20
+
+**[Descargar ahora 3.0.231 / 0.2.20 (code22)](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.231-android-v0.2.20)**. Publicada **23 de noviembre de 2026, 20:13:17 UTC** (14:13 México centro). Confirmada históricamente como `latest` al 23 de noviembre: `draft=false`, `prerelease=false` y **13 assets públicos**, incluido Windows Setup/Portable, APK Android de distribución Direct con certificado permanente y checksum SHA-256, AppBundle y manifiesto de procedencia.
 
 **Evidencia:** origen `9ce4881b93e16f378f7f78c1808c897d385d67fc`, [source CI #45245978185](https://github.com/michels-lab/michel-s-life/actions/runs/45245978185) **SUCCESS**, nueve suites exact-SHA y cuatro jobs `exact-source`, `windows / build`, `android / android`, `signed-native-android15` **SUCCESS**. [Publisher #45256957584](https://github.com/michels-lab/michel-s-life-releases/actions/runs/45256957584) **SUCCESS** en destino, checks de firma, hashes, instalación/arranque y confirmación de los 13 assets antes de hacer pública la release.
 
 **Qué cambió:** sección visible **Música clásica** dentro de Focus/Pomodoro en Windows y Android, con controles directos de Mozart K.545 y Chaikovski Op.39/1, reproducción y persistencia de selección; conserva ocho ambientes y siete tonos finales. Son **fragmentos breves sintetizados** y **no** partituras completas ni grabaciones comerciales. La prueba firmada de actualización Android 0.2.18→0.2.19 está verde en emulador Android15, pero no prueba conservación de contenido privado ni sustituye QA física de Galaxy.
 
-**Pendiente:** aceptación visual/sonora real del propietario, piezas completas, Galaxy con alarmas/Doze y MP3, retención de datos personales, Supabase/OAuth, error intermitente #168, distribución Store. No se ha declarado producto 100%; **7/15 hitos (47%)**. Historial 3.0.230/0.2.19 conservado intacto.
+**Pendiente:** aceptación visual/sonora real del propietario, piezas completas, Galaxy con alarmas/Doze y MP3, retención de datos personales, Supabase/OAuth, error intermitente #168 (estado histórico de esa release), distribución Store. No se ha declarado producto 100%; **7/15 hitos (47%)**. Historial 3.0.230/0.2.19 conservado intacto.
 
 ---
 
