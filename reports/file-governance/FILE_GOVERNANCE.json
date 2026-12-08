@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 73,
-  "classified_files_total": 69,
+  "tracked_files_total": 74,
+  "classified_files_total": 70,
   "docs_content_inspected": 6,
   "large_docs_skipped": 0,
   "excluded_reports": 4,
@@ -14,15 +14,15 @@
     "index": 1,
     "source": 6,
     "test": 10,
-    "unknown": 15,
+    "unknown": 16,
     "workflow": 24
   },
   "finding_counts": {
-    "UNKNOWN_PURPOSE": 15
+    "UNKNOWN_PURPOSE": 16
   },
-  "finding_total": 15,
-  "inventory_fingerprint": "5bd0087c3feff9027aab4425b12230652496eb7f6f816eabbe71db1e1b22d6a2",
-  "evidence_fingerprint": "f4e08412a412de1ba975841631d89cea4ba8826308f71edef1756af376bbce62",
+  "finding_total": 16,
+  "inventory_fingerprint": "3aba1a4bbae52b1724d29a143b2d83494fe65ff9bf87b95b66be37fd509cbca9",
+  "evidence_fingerprint": "ddab4a93489cc1a4212335bcd0b24e5d50541655c518152830a2558a4b68e05b",
   "files": [
     {
       "path": ".github/workflows/file-governance-audit.yml",
@@ -324,6 +324,13 @@
       "purpose": "function unknown: owner classification required",
       "certainty": "unknown",
       "blob": "f5fc7d7c4361d0d175cdd087a131c3b19dd0af88"
+    },
+    {
+      "path": ".michelslab/release-intents/windows-only-v3.0.236.txt",
+      "role": "unknown",
+      "purpose": "function unknown: owner classification required",
+      "certainty": "unknown",
+      "blob": "a382cd85b56c28d6b7f8baf480ed945dfa2a8114"
     },
     {
       "path": "AGENTS.md",
@@ -640,6 +647,15 @@
       "code": "UNKNOWN_PURPOSE",
       "severity": "review",
       "path": ".michelslab/release-intents/life-v3235-a0224-destination.txt",
+      "observation": "No reliable purpose category from path",
+      "recommendation": "Declare role after reviewing usage",
+      "state": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "e6dbf0914a5e88f3",
+      "code": "UNKNOWN_PURPOSE",
+      "severity": "review",
+      "path": ".michelslab/release-intents/windows-only-v3.0.236.txt",
       "observation": "No reliable purpose category from path",
       "recommendation": "Declare role after reviewing usage",
       "state": "REVIEW_REQUIRED"
