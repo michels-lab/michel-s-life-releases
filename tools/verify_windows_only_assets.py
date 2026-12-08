@@ -78,8 +78,14 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     require(manifest.get("schema") == "michelslab-windows-native-webview2-v2" and manifest.get("status") == "PASS", "native visual proof not accepted")
     require(manifest.get("source_commit") == source_sha and manifest.get("setup_sha256") == digest(windows / names[0]), "native visual candidate mismatch")
     require(manifest.get("installed_executable_sha256") == digest(windows / names[2]), "installed executable differs from canonical Portable payload")
+    require(manifest.get("onboarding_confirmed") is True and manifest.get("unexpected_dialog") is False,
+            "fresh native onboarding confirmation proof missing or contradictory")
     checks = manifest.get("checks")
-    require(isinstance(checks, list) and set(checks) == {"synthetic-alarm-created", "synthetic-alarm-persisted-after-reload"}, "synthetic runtime persistence proof missing")
+    required_checks = {"fresh-onboarding-confirmed-and-persisted", "synthetic-alarm-created",
+                       "synthetic-alarm-persisted-after-reload"}
+    require(isinstance(checks, list) and len(checks) == len(required_checks) and
+            all(isinstance(check, str) for check in checks) and set(checks) == required_checks,
+            "synthetic runtime persistence proof missing")
     captures = manifest.get("captures")
     require(isinstance(captures, list) and len(captures) == 4, "native captures missing")
     expected = {(surface, viewport) for surface in ("home", "about") for viewport in ("wide", "compact")}
@@ -116,7 +122,9 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
                 "synthetic-backup-preserved", "upgraded-executable-launched", "synthetic-backup-survives-relaunch",
                 "uninstall-preserves-synthetic-backup"}
     upgrade_checks = migration.get("checks")
-    require(isinstance(upgrade_checks,list) and set(upgrade_checks)==required, "installed upgrade checks incomplete")
+    require(isinstance(upgrade_checks,list) and len(upgrade_checks)==len(required) and
+            all(isinstance(check,str) for check in upgrade_checks) and set(upgrade_checks)==required,
+            "installed upgrade checks incomplete")
     for filename in ("prior-launch.txt", "upgraded-launch.txt"):
         evidence=(upgrade / filename).read_text(encoding="utf-8-sig")
         require("LAUNCH PASS:" in evidence and "MINIMIZE/RELAUNCH PASS:" in evidence, "installed upgrade launch proof missing")

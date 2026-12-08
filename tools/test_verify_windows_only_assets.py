@@ -44,7 +44,8 @@ class VerifyTests(unittest.TestCase):
         (self.windows / "michels_life_icon.ico").write_bytes(b"fixture")
         self.manifest={"schema":"michelslab-windows-native-webview2-v2","status":"PASS","source_commit":SHA,
                        "setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),
-                       "installed_executable_sha256":sha(self.windows / f"MichelsLife-Portable-v{VERSION}.exe"),"checks":["synthetic-alarm-created","synthetic-alarm-persisted-after-reload"],"captures":[]}
+                       "installed_executable_sha256":sha(self.windows / f"MichelsLife-Portable-v{VERSION}.exe"),"onboarding_confirmed":True,"unexpected_dialog":False,
+                       "checks":["fresh-onboarding-confirmed-and-persisted","synthetic-alarm-created","synthetic-alarm-persisted-after-reload"],"captures":[]}
         for i,(viewport,w,h) in enumerate((("wide",1500,950),("compact",1200,800))):
             for j,surface in enumerate(("home","about")):
                 name=f"windows-{viewport}-{surface}.png"
@@ -104,6 +105,22 @@ class VerifyTests(unittest.TestCase):
         self.manifest["checks"]=[]
         self.write_manifest()
         with self.assertRaisesRegex(ValueError,"persistence proof missing"): self.run_verify()
+    def test_old_or_missing_onboarding_proof_rejected(self):
+        self.manifest.pop("onboarding_confirmed")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"onboarding confirmation proof"): self.run_verify()
+    def test_unexpected_dialog_never_accepted(self):
+        self.manifest["unexpected_dialog"]=True
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"onboarding confirmation proof"): self.run_verify()
+    def test_duplicate_runtime_checkpoint_rejected(self):
+        self.manifest["checks"].append("synthetic-alarm-created")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"): self.run_verify()
+    def test_duplicate_upgrade_checkpoint_rejected(self):
+        self.migration["checks"].append(self.migration["checks"][0])
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade checks incomplete"): self.run_verify()
     def test_browser_surrogate_rejected(self):
         self.manifest["captures"][0]["capture_method"]="headless-browser"
         self.write_manifest()
