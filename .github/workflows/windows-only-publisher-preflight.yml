@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install canonical rendered-image decoder
+        run: python -m pip install Pillow==11.3.0
       - run: |
           python tools/test_verify_windows_only_assets.py
           python tools/test_assemble_windows_update_unified.py
