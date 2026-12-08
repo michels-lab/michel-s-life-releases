@@ -46,7 +46,7 @@ jobs:
           gh api "repos/$SOURCE/actions/runs/$SOURCE_RUN" > source-run.json
           jq -e --arg sha "$SOURCE_SHA" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .name=="Windows first — exact candidate installer" and .status=="completed" and .conclusion=="success"' source-run.json
           gh api "repos/$SOURCE/actions/runs/$SOURCE_RUN/jobs?per_page=100" > source-jobs.json
-          jq -e 'any(.jobs[]; .name=="installed-windows / build" and .conclusion=="success")' source-jobs.json
+          jq -e 'any(.jobs[]; .name=="installed-windows / build" and .conclusion=="success") and any(.jobs[]; .name=="installed-windows / upgrade-existing-install" and .conclusion=="success")' source-jobs.json
           gh api "repos/$SOURCE/actions/runs?head_sha=$SOURCE_SHA&per_page=100" > sha-runs.json
           for gate in "Source validation" "UI smoke" "GRANADA Settings live color persistence" "GRANADA classical Focus excerpts" "GRANADA - Story Focus touch provenance" "GRANADA Data Health and recovery safety"; do
             jq -e --arg name "$gate" --arg sha "$SOURCE_SHA" 'any(.workflow_runs[]; .name==$name and .head_sha==$sha and .event=="push" and .head_branch=="main" and .conclusion=="success")' sha-runs.json
@@ -67,11 +67,19 @@ jobs:
           repository: michels-lab/michel-s-life
           run-id: ${{ env.SOURCE_RUN }}
           github-token: ${{ github.token }}
+      - name: Download actual same-run installed upgrade proof
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installed-upgrade-proof
+          path: upgrade
+          repository: michels-lab/michel-s-life
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
       - name: Verify exact asset identity, native screenshots and checksums
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/verify_windows_only_assets.py --windows windows --visual visual --dist dist --version "$VERSION" --sha "$SOURCE_SHA" --run "$SOURCE_RUN" --android-tag "$ANDROID_TAG"
+          python3 tools/verify_windows_only_assets.py --windows windows --visual visual --upgrade upgrade --dist dist --version "$VERSION" --sha "$SOURCE_SHA" --run "$SOURCE_RUN" --android-tag "$ANDROID_TAG"
           curl --fail --silent --show-error --location "https://raw.githubusercontent.com/$SOURCE/$SOURCE_SHA/docs/releases/v$VERSION.md" -o notes.md
           test -s notes.md
       - name: Create complete draft, compare all uploaded bytes, publish Windows without moving Android latest

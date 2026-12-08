@@ -27,9 +27,11 @@ class VerifyTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.windows = self.root / "windows"
         self.visual = self.root / "visual"
+        self.upgrade = self.root / "upgrade"
         self.dist = self.root / "dist"
         self.windows.mkdir()
         self.visual.mkdir()
+        self.upgrade.mkdir()
         (self.windows / "windows-source-sha.txt").write_text(SHA)
         for name in (f"MichelsLife-Setup-v{VERSION}.exe",f"MichelsLife-Portable-v{VERSION}.exe",f"MichelsLife-v{VERSION}.exe"):
             p = self.windows / name
@@ -51,12 +53,21 @@ class VerifyTests(unittest.TestCase):
                 self.manifest["captures"].append({"surface":surface,"viewport":viewport,"path":name,
                      "width":w,"height":h,"sha256":sha(path),"capture_method":"native-webview2-capturepreview","pid":10,"hwnd":20})
         self.write_manifest()
+        self.migration={"schema":"michelslab-windows-upgrade-v1","status":"PASS","source_commit":SHA,"from_version":"3.0.234","to_version":VERSION,
+                        "candidate_setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),"prior_setup_sha256":"c"*64,
+                        "synthetic_backup_sha256":"d"*64,"profile_files_verified":3,
+                        "checks":["prior-stable-installed-and-launched","in-place-upgrade-preserves-prior-profile-bytes","synthetic-backup-preserved","upgraded-executable-launched","synthetic-backup-survives-relaunch","uninstall-preserves-synthetic-backup"]}
+        self.write_migration()
+        for name in ("prior-launch.txt","upgraded-launch.txt"):
+            (self.upgrade/name).write_text("LAUNCH PASS: fixture\nMINIMIZE/RELAUNCH PASS: fixture")
+    def write_migration(self):
+        (self.upgrade/"upgrade-manifest.json").write_text(json.dumps(self.migration))
     def tearDown(self):
         self.tmp.cleanup()
     def write_manifest(self):
         (self.visual/"manifest.json").write_text(json.dumps(self.manifest))
     def run_verify(self):
-        verify(self.windows,self.visual,self.dist,VERSION,SHA,123,ANDROID)
+        verify(self.windows,self.visual,self.upgrade,self.dist,VERSION,SHA,123,ANDROID)
     def test_exact_package_and_native_proof(self):
         self.run_verify()
         self.assertEqual(len(list(self.dist.iterdir())),9)
@@ -97,6 +108,22 @@ class VerifyTests(unittest.TestCase):
         self.manifest["captures"][0]["capture_method"]="headless-browser"
         self.write_manifest()
         with self.assertRaisesRegex(ValueError,"unexpected capture source"): self.run_verify()
+    def test_failed_upgrade_proof_rejected(self):
+        self.migration["status"]="FAIL"
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade proof not accepted"): self.run_verify()
+    def test_wrong_upgrade_setup_rejected(self):
+        self.migration["candidate_setup_sha256"]="a"*64
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade Setup mismatch"): self.run_verify()
+    def test_upgrade_must_preserve_existing_profile(self):
+        self.migration["profile_files_verified"]=0
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"profile byte proof missing"): self.run_verify()
+    def test_upgrade_missing_uninstall_preservation_rejected(self):
+        self.migration["checks"].pop()
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"upgrade checks incomplete"): self.run_verify()
     def test_workflow_preserves_android_latest(self):
         text=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
         self.assertIn("--draft=false --latest=false",text)

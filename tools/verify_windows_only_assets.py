@@ -49,7 +49,7 @@ def png_dimensions(path):
                 require(length == 0 and seen_data and not f.read(1), "incomplete PNG")
                 return width, height
 
-def verify(windows, visual, dist, version, source_sha, source_run, android_tag):
+def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
     require(VERSION.fullmatch(version) and int(version.split(".")[-1]) > 235, "invalid next Windows version")
     require(re.fullmatch(r"[0-9a-f]{40}", source_sha), "invalid source SHA")
     require(type(source_run) is int and source_run > 0, "invalid source run")
@@ -105,6 +105,21 @@ def verify(windows, visual, dist, version, source_sha, source_run, android_tag):
         require(type(pid) is int and pid > 0 and type(hwnd) is int and hwnd != 0, "native identity missing")
         processes.add((pid, hwnd))
     require(found == expected and len(dimensions) == 2 and len(processes) == 1 and viewport_dimensions["wide"][0] > viewport_dimensions["compact"][0] and viewport_dimensions["wide"][1] > viewport_dimensions["compact"][1], "native coverage incomplete")
+    upgrade_path = upgrade / "upgrade-manifest.json"
+    migration = json.loads(upgrade_path.read_text(encoding="utf-8-sig"))
+    require(migration.get("schema") == "michelslab-windows-upgrade-v1" and migration.get("status") == "PASS", "installed upgrade proof not accepted")
+    require(migration.get("source_commit") == source_sha and migration.get("from_version") == "3.0.234" and migration.get("to_version") == version, "installed upgrade source/version mismatch")
+    require(migration.get("candidate_setup_sha256") == digest(windows / names[0]), "installed upgrade Setup mismatch")
+    require(SHA.fullmatch(str(migration.get("prior_setup_sha256", ""))) and SHA.fullmatch(str(migration.get("synthetic_backup_sha256", ""))), "upgrade digest proof missing")
+    require(type(migration.get("profile_files_verified")) is int and migration["profile_files_verified"] >= 2, "prior profile byte proof missing")
+    required = {"prior-stable-installed-and-launched", "in-place-upgrade-preserves-prior-profile-bytes",
+                "synthetic-backup-preserved", "upgraded-executable-launched", "synthetic-backup-survives-relaunch",
+                "uninstall-preserves-synthetic-backup"}
+    upgrade_checks = migration.get("checks")
+    require(isinstance(upgrade_checks,list) and set(upgrade_checks)==required, "installed upgrade checks incomplete")
+    for filename in ("prior-launch.txt", "upgraded-launch.txt"):
+        evidence=(upgrade / filename).read_text(encoding="utf-8-sig")
+        require("LAUNCH PASS:" in evidence and "MINIMIZE/RELAUNCH PASS:" in evidence, "installed upgrade launch proof missing")
     require(not dist.exists(), "distribution staging directory already exists")
     dist.mkdir(parents=True)
     for name in names:
@@ -114,6 +129,7 @@ def verify(windows, visual, dist, version, source_sha, source_run, android_tag):
                   "windows_version": version, "preserve_android_latest": android_tag,
                   "installed_executable_sha256": manifest["installed_executable_sha256"],
                   "native_visual_manifest_sha256": digest(manifest_path),
+                  "installed_upgrade_manifest_sha256": digest(upgrade_path),
                   "assets_sha256": {name: digest(dist / name) for name in names}}
     (dist / "release-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
 
@@ -121,11 +137,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--windows", type=Path, required=True)
     parser.add_argument("--visual", type=Path, required=True)
+    parser.add_argument("--upgrade", type=Path, required=True)
     parser.add_argument("--dist", type=Path, required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--android-tag", required=True)
     args = parser.parse_args()
-    verify(args.windows, args.visual, args.dist, args.version, args.sha, args.run, args.android_tag)
+    verify(args.windows, args.visual, args.upgrade, args.dist, args.version, args.sha, args.run, args.android_tag)
     print("PASS: exact Windows package and actual native visual manifest verified")
