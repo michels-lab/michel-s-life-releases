@@ -1,5 +1,9 @@
 # Michel's Life — Release Channel Audit Log
 
+## 2026-12-08 — GRANADA: owner Windows-only exception restored
+
+The owner repository README and Sources 2.0 explicitly supersede simultaneous publication for this product. Earlier #25 was fail-closed but its carry-forward publisher would promote a new repository-wide latest tag, changing the existing Android client's /releases/latest URL. PR #26 exact `70087a300abc348b6be742f66eac79f532ad7998` restores a standalone Windows stable tag, nine exact files, --latest=false, pinned Android feed metadata and separate Windows discovery, all exact main shared/desktop gates, independent post-publication verification. [Preflight](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48178121682) 20+5+11 PASS and [verifier](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48178121718) 10+11 PASS (46 distinct tests, 11 repeated); merged `3246eed106301698b80b68bd307d9326f31abe09`. Existing paired public stable rechecked live: v3.0.235-android-v0.2.24, 13 assets, not draft/prerelease; no new release intent or publication, no Android rebuild or feed mutation from destination. Source #248 is not merged, native two-viewport and upgrade gates remain pending, source version still 3.0.235. Preserve all old releases and the historical carry-forward code/tests. Windows 3.0.236 is a target only.
+
 ## 2026-11-23 — Post-publication verification tools repaired and independently green
 
 - **Release actual permanece intacta:** [3.0.231 / Android0.2.20, 13 assets](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.231-android-v0.2.20), última pública desde 2026-11-23 20:13:17 UTC. Publicador original #45256957584 SUCCESS.
