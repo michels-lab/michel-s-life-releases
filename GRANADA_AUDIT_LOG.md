@@ -1,3 +1,7 @@
+## 2026-12-08 — GRANADA: independent native jobs, real display provenance and manual legacy migration
+
+[PR #27](https://github.com/michels-lab/michel-s-life-releases/pull/27) exact 1e4ac3407ecca032d52470d5252069ae95a7bd9d integrated as 505ada64a0178ee2c3271add6066b6f9f76ef4b0. Requires all three independent successful source jobs (build/installed launch, native visual, in-place upgrade), real display preflight, matching native capture/WebView dimensions, CSS viewport separation >=24px, display digest provenance. [Preflight](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48180904446) 24+5+11 PASS; [verifier](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48180904348) 10+11 PASS (50 distinct tests, 11 repeated). Source candidate 3.0.236 not yet merged; exact [source installer](https://github.com/michels-lab/michel-s-life/actions/runs/48181859719) pending. Actual published predecessor 3.0.235 host (f215871229b262abe79b86efa87131692f25e0eb, compressed blob fcc202bf) reads repository-wide /releases/latest, confirmed by decoding gzip and CRC. The initial independent Windows transition requires manual official Setup/Portable download with checksum and backup; do not move the paired Android latest. No release intent/publication, old 13 assets and stable tag unchanged. No physical acceptance.
+
 # Michel's Life Releases — GRANADA policy audit log
 
 ## 2026-12-08 — GRANADA: owner Windows-only exception restored
