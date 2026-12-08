@@ -1,0 +1,157 @@
+"""Independent Windows stable channel, preserving the owner's paused Android feed.
+Never publish or edit releases; verify public bytes and exact source provenance.
+The only supported next version has a pinned predecessor.
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+from verify_windows_only_assets import digest,require,UPGRADE_PINS
+from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
+from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
+
+WINDOWS_TAG="v3.0.236"
+WINDOWS_VERSION="3.0.236"
+GATES=[
+    "Source validation",
+    "UI smoke",
+    "GRANADA Settings live color persistence",
+    "GRANADA classical Focus excerpts",
+    "GRANADA - Story Focus touch provenance",
+    "GRANADA Data Health and recovery safety",
+    "GRANADA - account boundary contract",
+    "GRANADA P0 transactional backup restore",
+    "GRANADA Quick Mission and original Pomodoro audio",
+    "GRANADA cross-platform immersive Focus",
+    "GRANADA personal alarms — Windows and Android contracts",
+    "GRANADA Chapter Pomodoro and Alarms regression",
+    "Windows local build integrity"
+]
+JOBS=("installed-windows / build","installed-windows / upgrade-existing-install")
+TAG_RE=re.compile(r"^v([0-9]+\.[0-9]+\.[0-9]+)(?:-android-v[0-9]+\.[0-9]+\.[0-9]+)?$")
+
+
+def android_feed(release):
+    require(release.get("tag_name")==OLD_TAG and release.get("draft") is False
+            and release.get("prerelease") is False and bool(release.get("published_at")),
+            "Android latest was moved or is not final")
+    assets=release.get("assets")
+    require(isinstance(assets,list), "Android feed has no asset inventory")
+    for name,sha in {**ANDROID_PINS,"release-provenance.json":OLD_PROVENANCE}.items():
+        found=[a for a in assets if a.get("name")==name]
+        require(len(found)==1 and found[0].get("digest")=="sha256:"+sha
+                and found[0].get("browser_download_url")==f"https://github.com/{REPO}/releases/download/{OLD_TAG}/{name}",
+                "preserved Android asset changed: "+name)
+
+
+def model(release):
+    require(release.get("tag_name")==WINDOWS_TAG and release.get("draft") is False
+            and release.get("prerelease") is False and bool(release.get("published_at")),
+            "not the pinned Windows-only stable")
+    names=[f"MichelsLife-{kind}v{WINDOWS_VERSION}.exe" for kind in ("Setup-","Portable-","")]
+    expected={*names,*(n+".sha256" for n in names),"AppBundle.zip","michels_life_icon.ico","release-provenance.json"}
+    assets=release.get("assets")
+    require(isinstance(assets,list) and len(assets)==9,"Windows-only inventory must contain exactly nine assets")
+    require({a.get("name") for a in assets}==expected,"Windows-only inventory differs from expected names")
+    files={}
+    for a in assets:
+        name=a["name"];sha=a.get("digest") or ""
+        require(type(a.get("size")) is int and a["size"]>0 and sha.startswith("sha256:") and HEX64.fullmatch(sha[7:])
+                and a.get("browser_download_url")==f"https://github.com/{REPO}/releases/download/{WINDOWS_TAG}/{name}",
+                "invalid public Windows asset: "+name)
+        files[name]=sha[7:]
+    return files
+
+
+def select_windows(releases,installed):
+    candidates=[]
+    for rel in releases:
+        if not isinstance(rel,dict) or rel.get("draft") is not False or rel.get("prerelease") is not False:continue
+        tag=rel.get("tag_name","");match=TAG_RE.fullmatch(tag) if isinstance(tag,str) else None
+        if not match:continue
+        version=match.group(1)
+        names=[f"MichelsLife-Setup-v{version}.exe"] if installed else [f"MichelsLife-Portable-v{version}.exe",f"MichelsLife-v{version}.exe"]
+        assets=rel.get("assets") or []
+        for n in names:
+            if all(len([a for a in assets if a.get("name")==name and a.get("browser_download_url")==f"https://github.com/{REPO}/releases/download/{tag}/{name}"])==1
+                   and sum(a.get("name")==name for a in assets)==1 for name in (n,n+".sha256")):
+                candidates.append((tuple(map(int,version.split("."))),tag,n));break
+    require(candidates,"no discoverable Windows stable")
+    newest=max(x[0] for x in candidates)
+    found=[x for x in candidates if x[0]==newest]
+    require(len(found)==1,"ambiguous newest Windows stable")
+    return found[0][1:]
+
+
+def catalog():
+    releases=[]
+    for page in range(1,11):
+        batch=api(f"repos/{REPO}/releases?per_page=100&page={page}")
+        require(isinstance(batch,list),"invalid Windows release catalog")
+        releases.extend(batch)
+        if len(batch)<100:return releases
+    raise ValueError("release history exceeds bounded scan")
+
+
+def validate_provenance(p,files,publisher_run):
+    version,prior,prior_hash=UPGRADE_PINS[WINDOWS_VERSION]
+    require(p.get("schema")==1 and p.get("platform")=="windows" and p.get("source_repo")==SOURCE
+            and p.get("windows_version")==WINDOWS_VERSION and p.get("preserve_android_latest")==OLD_TAG
+            and p.get("upgrade_from_public_tag")==prior and p.get("upgrade_from_public_setup_sha256")==prior_hash,
+            "Windows source/predecessor provenance mismatch")
+    sha=p.get("source_sha");run=p.get("source_run");pub=p.get("publisher_run")
+    require(isinstance(sha,str) and HEX40.fullmatch(sha) and type(run) is int and run>0 and type(pub) is int and pub>0,
+            "missing Windows source/publisher identity")
+    require(publisher_run is None or pub==publisher_run,"wrong completed Windows publisher run")
+    require(p.get("assets_sha256")=={n:h for n,h in files.items() if n!="release-provenance.json"},"Windows asset provenance mismatch")
+    require(p.get("installed_executable_sha256")==files[f"MichelsLife-Portable-v{WINDOWS_VERSION}.exe"],"installed payload mismatch")
+    for key in ("native_visual_manifest_sha256","installed_upgrade_manifest_sha256"):
+        require(HEX64.fullmatch(str(p.get(key,""))),"missing native evidence digest")
+    return sha,run,pub
+
+
+def source_gates(sha,run):
+    src=api(f"repos/{SOURCE}/actions/runs/{run}")
+    require(src.get("head_sha")==sha and src.get("head_branch")=="main" and src.get("event")=="push"
+            and src.get("name")=="Windows first — exact candidate installer" and src.get("status")=="completed" and src.get("conclusion")=="success",
+            "wrong exact main Windows installer run")
+    jobs=api(f"repos/{SOURCE}/actions/runs/{run}/jobs?per_page=100")["jobs"]
+    for name in JOBS:require(any(j.get("name")==name and j.get("conclusion")=="success" for j in jobs),"missing native job: "+name)
+    checks=api(f"repos/{SOURCE}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
+    for name in GATES:
+        require(any(j.get("name")==name and j.get("head_sha")==sha and j.get("head_branch")=="main"
+                    and j.get("event")=="push" and j.get("conclusion")=="success" for j in checks),"missing exact shared/Windows gate: "+name)
+
+
+def verify(directory,publisher_run=None):
+    android_feed(api(f"repos/{REPO}/releases/latest"))
+    rel=api(f"repos/{REPO}/releases/tags/{WINDOWS_TAG}")
+    files=model(rel)
+    for installed in (True,False):
+        tag,name=select_windows(catalog(),installed)
+        require(tag==WINDOWS_TAG,"Windows updater does not discover pinned stable")
+    directory.mkdir(parents=True,exist_ok=True)
+    args=["gh","release","download",WINDOWS_TAG,"--repo",REPO,"--dir",str(directory)]
+    for name in files:args.extend(["--pattern",name])
+    cmd(*args,quiet=True)
+    for name,h in files.items():
+        require((directory/name).is_file() and digest(directory/name)==h,"public Windows asset hash drift: "+name)
+    names=[f"MichelsLife-{kind}v{WINDOWS_VERSION}.exe" for kind in ("Setup-","Portable-","")]
+    for name in names:sidecar(directory,name,files)
+    require(files[names[1]]==files[names[2]],"legacy alias differs from portable")
+    p=json.loads((directory/"release-provenance.json").read_text())
+    sha,run,pub=validate_provenance(p,files,publisher_run)
+    source_gates(sha,run)
+    publish=api(f"repos/{REPO}/actions/runs/{pub}")
+    require(publish.get("name")=="Publish verified Windows-only Michel's Life (destination-owned)"
+            and publish.get("event")=="push" and publish.get("head_branch")=="main"
+            and publish.get("conclusion")=="success","Windows publisher not successful")
+    android_feed(api(f"repos/{REPO}/releases/latest"))
+    print(f"VERIFIED_WINDOWS_STABLE: {WINDOWS_TAG}; nine downloaded hashes, exact source/native/upgrade gates, Android latest unchanged {OLD_TAG}. Physical acceptance not implied.")
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--directory",type=Path,default=Path("artifacts/verified-windows"))
+    p.add_argument("--expected-publisher-run",type=int)
+    a=p.parse_args();verify(a.directory,a.expected_publisher_run)

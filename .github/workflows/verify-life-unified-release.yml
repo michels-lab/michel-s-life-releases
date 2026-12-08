@@ -3,7 +3,7 @@ name: Verify latest Michel's Life unified customer release
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Publish verified Michel's Life Windows update + unchanged Android (destination-owned)"]
+    workflows: ["Publish verified Windows-only Michel's Life (destination-owned)"]
     types: [completed]
     branches: [main]
   pull_request:
@@ -11,6 +11,8 @@ on:
       - '.github/workflows/verify-life-unified-release.yml'
       - 'tools/verify_latest_life_release.py'
       - 'tools/test_verify_latest_life_release.py'
+      - 'tools/verify_windows_stable_release.py'
+      - 'tools/test_verify_windows_stable_release.py'
   push:
     branches: [main]
     paths:
@@ -38,18 +40,20 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run offline version-agnostic asset, provenance, and digest security tests
-        run: python3 -m unittest discover -s tools -p 'test_verify_latest_life_release.py' -v
+        run: |
+          python3 -m unittest discover -s tools -p 'test_verify_latest_life_release.py' -v
+          python3 -m unittest discover -s tools -p 'test_verify_windows_stable_release.py' -v
       - name: Verify current actual public release 13 assets, three downloaded binaries, permanent Android signer and source CI
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
-          args=(--repo "$GITHUB_REPOSITORY" --directory artifacts/verified-latest)
           if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
             publisher_run="$(jq -er '.workflow_run.id|select(type=="number" and .>0 and floor==.)' "$GITHUB_EVENT_PATH")"
-            args+=(--expected-tag v3.0.236-android-v0.2.24 --expected-publisher-run "$publisher_run")
+            python3 tools/verify_windows_stable_release.py --directory artifacts/verified-windows --expected-publisher-run "$publisher_run"
+          else
+            python3 tools/verify_latest_life_release.py --repo "$GITHUB_REPOSITORY" --directory artifacts/verified-latest
           fi
-          python3 tools/verify_latest_life_release.py "${args[@]}"
       - name: Preserve validation metadata, no user-private files
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
@@ -59,5 +63,7 @@ jobs:
             artifacts/verified-latest/android-v*-manifest.json
             artifacts/verified-latest/release-provenance.json
             artifacts/verified-latest/*.sha256
+            artifacts/verified-windows/release-provenance.json
+            artifacts/verified-windows/*.sha256
           if-no-files-found: warn
           retention-days: 14
