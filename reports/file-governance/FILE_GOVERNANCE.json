@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 71,
-  "classified_files_total": 67,
+  "tracked_files_total": 73,
+  "classified_files_total": 69,
   "docs_content_inspected": 6,
   "large_docs_skipped": 0,
   "excluded_reports": 4,
@@ -12,8 +12,8 @@
     "config": 6,
     "document": 3,
     "index": 1,
-    "source": 5,
-    "test": 9,
+    "source": 6,
+    "test": 10,
     "unknown": 15,
     "workflow": 24
   },
@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 15
   },
   "finding_total": 15,
-  "inventory_fingerprint": "c0302e57a182ddf6f54baa5fe09a9926ee56e007cccaeaf94d40a699cfb24a7f",
+  "inventory_fingerprint": "20bf7e90809ec09e3eeb346609b9ae58107eb1092986d9e5a42d0a0b3d9b284b",
   "evidence_fingerprint": "f4e08412a412de1ba975841631d89cea4ba8826308f71edef1756af376bbce62",
   "files": [
     {
@@ -155,7 +155,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "11a2c3afc30c2c0d7cb3cda62e6c4512e22a12a8"
+      "blob": "3e5dd489a5c67d5d860314399121d12d23bb02ab"
     },
     {
       "path": ".github/workflows/publisher-v3231-preflight.yml",
@@ -183,14 +183,14 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "7dbe33c9331ea4dcda10a3c6fcd1ac07f538b3d7"
+      "blob": "c700c0bf20711227b2d0e76ceee4a981b5cdd128"
     },
     {
       "path": ".github/workflows/windows-only-publisher-preflight.yml",
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "3eaec7a391aadd49d75b202f1dd2c3ac0491c11c"
+      "blob": "213f3f31937aef26940a1e01dddf3dd91d57c13b"
     },
     {
       "path": ".michelslab/GRANADA.md",
@@ -337,7 +337,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "8ac3e74d7c4565b9aadd7f4b46afd815b6306932"
+      "blob": "3fa31c4f9167eacb5da4726c60e27698540f70f0"
     },
     {
       "path": "MICHELS_LAB_PROJECT.md",
@@ -351,7 +351,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "c52df51b48b4cb0d15b6e8ec6f809dc30ae4cb53"
+      "blob": "1f9fb08825988dffdc9e068718c722388fe4e03d"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
@@ -477,7 +477,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "6ca0e0adaecbdcad1044a414a7c40bb7e91c0c32"
+      "blob": "07ab844f3c5c6d3a8069fc8fe4db909bf5da26d9"
+    },
+    {
+      "path": "tools/test_verify_windows_stable_release.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "fb0c214700b140177c933b65ca28478a57afa7d7"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -492,6 +499,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "1a01999848491dc1a934138cd61d0329e854d6e4"
+    },
+    {
+      "path": "tools/verify_windows_stable_release.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "ffb8d38c2a544af84f67ea8fec2e75054d9dcacd"
     }
   ],
   "findings": [
