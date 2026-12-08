@@ -58,6 +58,13 @@ class VerifyTests(unittest.TestCase):
                  actualWindowWidth=w+16,actualWindowHeight=h+39,webWidth=w,webHeight=h,
                  viewportWidth=w,viewportHeight=h,workWidth=1920,workHeight=1040,dpi=96,windowState="Normal")
             for slot,w,h in (("wide",1500,950),("compact",1200,800))]
+        self.manifest["about_metrics"]=[
+            dict(pane=True,avatar=True,lab=True,product=True,author=True,
+                 portrait=dict(width=1440,height=1920,renderWidth=210,renderHeight=280),
+                 labSize=dict(width=2172,height=724,renderWidth=132,renderHeight=44),
+                 productSize=dict(width=300,height=113,renderWidth=352,renderHeight=118),
+                 socialCount=5,socialIcons=5,viewportWidth=w,viewportHeight=h)
+            for w,h in ((1500,950),(1200,800))]
         self.display={"schema":"michelslab-native-display-preflight-v1","status":"PASS",
                       "final":{"width":1920,"height":1080,"workWidth":1920,"workHeight":1040}}
         self.write_display()
@@ -100,6 +107,34 @@ class VerifyTests(unittest.TestCase):
         p=json.loads((self.dist/"release-provenance.json").read_text())
         self.assertEqual(p["preserve_android_latest"],ANDROID)
         self.assertEqual(len(p["assets_sha256"]),8)
+    def test_missing_about_identity_rejected(self):
+        self.manifest.pop("about_metrics")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"About identity metrics missing"): self.run_verify()
+    def test_single_about_identity_rejected(self):
+        self.manifest["about_metrics"].pop()
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"About identity metrics missing"): self.run_verify()
+    def test_hidden_about_identity_rejected(self):
+        self.manifest["about_metrics"][1]["author"]=False
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"About identity incomplete"): self.run_verify()
+    def test_wrong_portrait_rejected(self):
+        self.manifest["about_metrics"][0]["portrait"]["width"]=1439
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"canonical portrait missing"): self.run_verify()
+    def test_missing_brand_mark_rejected(self):
+        self.manifest["about_metrics"][0]["labSize"]["renderWidth"]=0
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"About logo missing"): self.run_verify()
+    def test_missing_social_label_or_icon_rejected(self):
+        self.manifest["about_metrics"][1]["socialIcons"]=4
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"social labels/icons missing"): self.run_verify()
+    def test_swapped_about_viewports_rejected(self):
+        self.manifest["about_metrics"].reverse()
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"About viewport mismatch"): self.run_verify()
     def test_wrong_source(self):
         self.manifest["source_commit"]="c"*40
         self.write_manifest()
