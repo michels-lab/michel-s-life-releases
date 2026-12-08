@@ -69,7 +69,7 @@ class SplitChannels(unittest.TestCase):
             preserve_android_latest=v.OLD_TAG,upgrade_from_public_tag=old,upgrade_from_public_setup_sha256=old_hash,
             source_sha="b"*40,source_run=12,publisher_run=34,
             installed_executable_sha256=files["MichelsLife-Portable-v3.0.236.exe"],
-            native_visual_manifest_sha256="c"*64,installed_upgrade_manifest_sha256="d"*64,
+            native_visual_manifest_sha256="c"*64,installed_upgrade_manifest_sha256="d"*64,native_display_preflight_sha256="e"*64,
             assets_sha256={n:h for n,h in files.items() if n!="release-provenance.json"})
         self.assertEqual(v.validate_provenance(p,files,34),("b"*40,12,34))
         with self.assertRaisesRegex(ValueError,"wrong completed"):v.validate_provenance(p,files,35)
@@ -79,9 +79,15 @@ class SplitChannels(unittest.TestCase):
     def test_source_exact_main_and_all_shared_gates(self):
         sha="a"*40
         src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
-        jobs={"jobs":[dict(name=n,conclusion="success") for n in v.JOBS]}
+        jobs={"jobs":[dict(name=n,conclusion="success",status="completed") for n in v.JOBS]}
         checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",conclusion="success") for n in v.GATES]}
         with patch.object(v,"api",side_effect=[src,jobs,checks]):v.source_gates(sha,12)
+        missing_visual={"jobs":[j for j in jobs["jobs"] if j["name"]!="installed-windows / native-visual"]}
+        with patch.object(v,"api",side_effect=[src,missing_visual]),self.assertRaisesRegex(ValueError,"native-visual"):
+            v.source_gates(sha,12)
+        skipped_visual={"jobs":[dict(j,conclusion="skipped") if j["name"]=="installed-windows / native-visual" else j for j in jobs["jobs"]]}
+        with patch.object(v,"api",side_effect=[src,skipped_visual]),self.assertRaisesRegex(ValueError,"native-visual"):
+            v.source_gates(sha,12)
         checks["workflow_runs"]=[r for r in checks["workflow_runs"] if r["name"]!="GRANADA - account boundary contract"]
         with patch.object(v,"api",side_effect=[src,jobs,checks]),self.assertRaisesRegex(ValueError,"account boundary"):
             v.source_gates(sha,12)

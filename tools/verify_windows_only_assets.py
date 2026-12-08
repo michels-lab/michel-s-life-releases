@@ -116,6 +116,40 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         require(type(pid) is int and pid > 0 and type(hwnd) is int and hwnd != 0, "native identity missing")
         processes.add((pid, hwnd))
     require(found == expected and len(dimensions) == 2 and len(processes) == 1 and viewport_dimensions["wide"][0] > viewport_dimensions["compact"][0] and viewport_dimensions["wide"][1] > viewport_dimensions["compact"][1], "native coverage incomplete")
+    # The actual monitor preflight and two measured native CSS viewports
+    # must agree with the same-run capture set. Do not accept a stale
+    # visual manifest just because its four PNG hashes are distinct.
+    require(viewport_dimensions["wide"][0]-viewport_dimensions["compact"][0]>=24
+            and viewport_dimensions["wide"][1]-viewport_dimensions["compact"][1]>=24,
+            "native viewport separation too small")
+    display_path=visual / "display-preflight.json"
+    require(display_path.is_file(),"missing real display preflight")
+    display=json.loads(display_path.read_text(encoding="utf-8-sig"))
+    final=display.get("final")
+    require(display.get("schema")=="michelslab-native-display-preflight-v1"
+            and display.get("status")=="PASS" and isinstance(final,dict),
+            "native display preflight not accepted")
+    require(all(type(final.get(k)) is int and final[k]>=n for k,n in
+                (("width",1600),("height",1000),("workWidth",1500),("workHeight",950))),
+            "native display work area insufficient")
+    resize=manifest.get("resize_metrics")
+    require(isinstance(resize,list) and len(resize)==2 and
+            all(isinstance(m,dict) for m in resize),"native resize metrics missing")
+    by_view={m.get("viewport"):m for m in resize}
+    require(set(by_view)=={"wide","compact"},"native resize slots invalid")
+    for key,m in by_view.items():
+        require(m.get("windowState")=="Normal" and all(type(m.get(k)) is int and m[k]>0 for k in
+                    ("requestedWidth","requestedHeight","actualWindowWidth","actualWindowHeight",
+                     "webWidth","webHeight","viewportWidth","viewportHeight","workWidth","workHeight","dpi")),
+                "invalid actual native resize metrics")
+        require(m["requestedWidth"]<=m["workWidth"] and m["requestedHeight"]<=m["workHeight"]
+                and m["viewportWidth"]>=640 and m["viewportHeight"]>=480,
+                "native resize outside supported bounds")
+        require(viewport_dimensions[key]==(m["webWidth"],m["webHeight"]),
+                "native capture and WebView dimensions disagree")
+    require(by_view["wide"]["viewportWidth"]-by_view["compact"]["viewportWidth"]>=24
+            and by_view["wide"]["viewportHeight"]-by_view["compact"]["viewportHeight"]>=24,
+            "native CSS viewport separation too small")
     upgrade_path = upgrade / "upgrade-manifest.json"
     migration = json.loads(upgrade_path.read_text(encoding="utf-8-sig"))
     require(migration.get("schema") == "michelslab-windows-upgrade-v1" and migration.get("status") == "PASS", "installed upgrade proof not accepted")
@@ -143,6 +177,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
                   "windows_version": version, "preserve_android_latest": android_tag,
                   "installed_executable_sha256": manifest["installed_executable_sha256"],
                   "native_visual_manifest_sha256": digest(manifest_path),
+                  "native_display_preflight_sha256": digest(display_path),
                   "installed_upgrade_manifest_sha256": digest(upgrade_path),
                   "upgrade_from_public_tag": prior_tag, "upgrade_from_public_setup_sha256": prior_hash,
                   "assets_sha256": {name: digest(dist / name) for name in names}}

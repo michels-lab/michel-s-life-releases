@@ -27,7 +27,7 @@ GATES=[
     "GRANADA Chapter Pomodoro and Alarms regression",
     "Windows local build integrity"
 ]
-JOBS=("installed-windows / build","installed-windows / upgrade-existing-install")
+JOBS=("installed-windows / build","installed-windows / upgrade-existing-install","installed-windows / native-visual")
 TAG_RE=re.compile(r"^v([0-9]+\.[0-9]+\.[0-9]+)(?:-android-v[0-9]+\.[0-9]+\.[0-9]+)?$")
 
 
@@ -105,7 +105,7 @@ def validate_provenance(p,files,publisher_run):
     require(publisher_run is None or pub==publisher_run,"wrong completed Windows publisher run")
     require(p.get("assets_sha256")=={n:h for n,h in files.items() if n!="release-provenance.json"},"Windows asset provenance mismatch")
     require(p.get("installed_executable_sha256")==files[f"MichelsLife-Portable-v{WINDOWS_VERSION}.exe"],"installed payload mismatch")
-    for key in ("native_visual_manifest_sha256","installed_upgrade_manifest_sha256"):
+    for key in ("native_visual_manifest_sha256","installed_upgrade_manifest_sha256","native_display_preflight_sha256"):
         require(HEX64.fullmatch(str(p.get(key,""))),"missing native evidence digest")
     return sha,run,pub
 
@@ -116,7 +116,10 @@ def source_gates(sha,run):
             and src.get("name")=="Windows first — exact candidate installer" and src.get("status")=="completed" and src.get("conclusion")=="success",
             "wrong exact main Windows installer run")
     jobs=api(f"repos/{SOURCE}/actions/runs/{run}/jobs?per_page=100")["jobs"]
-    for name in JOBS:require(any(j.get("name")==name and j.get("conclusion")=="success" for j in jobs),"missing native job: "+name)
+    for name in JOBS:
+        matching=[j for j in jobs if j.get("name")==name]
+        require(len(matching)==1 and matching[0].get("conclusion")=="success"
+                and matching[0].get("status")=="completed","missing or unsuccessful native job: "+name)
     checks=api(f"repos/{SOURCE}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
     for name in GATES:
         require(any(j.get("name")==name and j.get("head_sha")==sha and j.get("head_branch")=="main"
