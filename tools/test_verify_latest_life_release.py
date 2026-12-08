@@ -84,6 +84,22 @@ class LatestStableVerifier(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"independent carried Android"):
             v.metadata(rel,m,p,manifest)
 
+    def test_post_publication_verifier_cannot_accept_old_latest(self):
+        old=v.model(fixture(235,24))
+        with self.assertRaisesRegex(ValueError,"completed publisher tag"):
+            v.publication_identity(old,expected_tag=v.NEW_TAG)
+        new=v.model(fixture(236,24))
+        with self.assertRaisesRegex(ValueError,"completed publisher run"):
+            v.publication_identity(new,{"publisher_run":2},v.NEW_TAG,3)
+        v.publication_identity(new,{"publisher_run":3},v.NEW_TAG,3)
+
+    def test_post_publication_workflow_waits_for_successful_publisher(self):
+        text=(HERE.parent/".github/workflows/verify-life-unified-release.yml").read_text()
+        self.assertIn("workflow_run:",text)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'",text)
+        self.assertIn("--expected-publisher-run",text)
+        self.assertNotIn("release-intents/windows-only-v*.txt",text)
+
     def test_unpinned_new_pair_rejected(self):
         with self.assertRaises(ValueError):v.model(fixture(237,24))
 

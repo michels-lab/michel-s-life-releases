@@ -2,6 +2,10 @@ name: Verify latest Michel's Life unified customer release
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Publish verified Michel's Life Windows update + unchanged Android (destination-owned)"]
+    types: [completed]
+    branches: [main]
   pull_request:
     paths:
       - '.github/workflows/verify-life-unified-release.yml'
@@ -15,7 +19,6 @@ on:
       - 'tools/verify_latest_life_release.py'
       - 'tools/test_verify_latest_life_release.py'
       - '.michelslab/release-intents/life-*-destination.txt'
-      - '.michelslab/release-intents/windows-only-v*.txt'
       - 'tools/assemble_windows_update_unified.py'
 
 permissions:
@@ -24,7 +27,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.repository == 'michels-lab/michel-s-life-releases'
+    if: ${{ github.repository == 'michels-lab/michel-s-life-releases' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -41,7 +44,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/verify_latest_life_release.py --repo "$GITHUB_REPOSITORY" --directory artifacts/verified-latest
+          args=(--repo "$GITHUB_REPOSITORY" --directory artifacts/verified-latest)
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            publisher_run="$(jq -er '.workflow_run.id|select(type=="number" and .>0 and floor==.)' "$GITHUB_EVENT_PATH")"
+            args+=(--expected-tag v3.0.236-android-v0.2.24 --expected-publisher-run "$publisher_run")
+          fi
+          python3 tools/verify_latest_life_release.py "${args[@]}"
       - name: Preserve validation metadata, no user-private files
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4

@@ -162,10 +162,20 @@ def sidecar(directory,name,expected):
         raise ValueError("checksum sidecar changed on GitHub")
 
 
-def verify(repo,directory):
+def publication_identity(m, provenance=None, expected_tag=None, expected_publisher_run=None):
+    if expected_tag is not None and m["tag"] != expected_tag:
+        raise ValueError("latest public release does not match completed publisher tag")
+    if provenance is not None and expected_publisher_run is not None and provenance.get("publisher_run") != expected_publisher_run:
+        raise ValueError("public release provenance does not match completed publisher run")
+
+
+def verify(repo,directory,expected_tag=None,expected_publisher_run=None):
     if repo!=REPO: raise ValueError("refuse foreign release repository")
+    if (expected_tag is None) != (expected_publisher_run is None):
+        raise ValueError("expected publication tag and run must be supplied together")
     latest=api(f"repos/{REPO}/releases/latest")
     m=model(latest)
+    publication_identity(m,expected_tag=expected_tag)
     directory.mkdir(parents=True,exist_ok=True)
     binaries=(
       f"MichelsLife-Setup-v{m['windows']}.exe",
@@ -183,6 +193,7 @@ def verify(repo,directory):
     for binary in binaries:sidecar(directory,binary,m["files"])
     manifest=json.loads((directory/f"android-v{m['android']}-manifest.json").read_text())
     provenance=json.loads((directory/"release-provenance.json").read_text())
+    publication_identity(m,provenance,expected_tag,expected_publisher_run)
     source_run,publisher_run,sha=metadata(latest,m,provenance,manifest)
     carried = m["tag"] == NEW_TAG
     real_runs(source_run,publisher_run,sha,carried)
@@ -202,5 +213,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--repo",default=REPO)
     p.add_argument("--directory",type=Path,default=Path("artifacts/verified-latest"))
+    p.add_argument("--expected-tag")
+    p.add_argument("--expected-publisher-run",type=int)
     a=p.parse_args()
-    verify(a.repo,a.directory)
+    verify(a.repo,a.directory,a.expected_tag,a.expected_publisher_run)
