@@ -1,0 +1,32 @@
+{
+  "schema": "michelslab.windows-only-stable-destination-intent.v1",
+  "request": "operacion-granada-stable-release",
+  "product": "Michel's Life",
+  "windows_version": "3.0.236",
+  "source_sha": "f700af1d471586e66bdfd8db6e99b90d5b520c10",
+  "source_run": 48188606152,
+  "preserve_android_latest": "v3.0.235-android-v0.2.24",
+  "stable_only": true,
+  "owner_platform_decision": "2026-12-08 Windows-first; no Android rebuild; owner visual review after publication",
+  "validated_source_pr": 248,
+  "validated_visual_artifact": 16231785537,
+  "validated_upgrade_artifact": 16231646917,
+  "required_checks": [
+    "Source validation",
+    "UI smoke",
+    "GRANADA Settings live color persistence",
+    "GRANADA classical Focus excerpts",
+    "GRANADA - Story Focus touch provenance",
+    "GRANADA Data Health and recovery safety",
+    "GRANADA - account boundary contract",
+    "GRANADA P0 transactional backup restore",
+    "GRANADA Quick Mission and original Pomodoro audio",
+    "GRANADA cross-platform immersive Focus",
+    "GRANADA personal alarms — Windows and Android contracts",
+    "GRANADA Chapter Pomodoro and Alarms regression",
+    "Windows local build integrity",
+    "Windows first — exact candidate installer"
+  ],
+  "publication": "destination-owned only; nine immutable verified Windows assets, no change to existing Android tag/latest or historical releases",
+  "physical_acceptance": false
+}
