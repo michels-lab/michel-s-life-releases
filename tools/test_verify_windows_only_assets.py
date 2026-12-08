@@ -60,6 +60,7 @@ class VerifyTests(unittest.TestCase):
             for slot,w,h in (("wide",1500,950),("compact",1200,800))]
         self.manifest["about_metrics"]=[
             dict(pane=True,avatar=True,lab=True,product=True,author=True,
+                 productInViewport=True,portraitInViewport=True,
                  portrait=dict(width=1440,height=1920,renderWidth=210,renderHeight=280),
                  labSize=dict(width=2172,height=724,renderWidth=132,renderHeight=44),
                  productSize=dict(width=300,height=113,renderWidth=352,renderHeight=118),
@@ -107,6 +108,24 @@ class VerifyTests(unittest.TestCase):
         p=json.loads((self.dist/"release-provenance.json").read_text())
         self.assertEqual(p["preserve_android_latest"],ANDROID)
         self.assertEqual(len(p["assets_sha256"]),8)
+    def test_old_false_green_about_manifest_rejected(self):
+        for m in self.manifest["about_metrics"]:
+            m.pop("productInViewport")
+            m.pop("portraitInViewport")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"identity outside viewport"): self.run_verify()
+    def test_offscreen_product_rejected(self):
+        self.manifest["about_metrics"][0]["productInViewport"]=False
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"identity outside viewport"): self.run_verify()
+    def test_offscreen_portrait_rejected(self):
+        self.manifest["about_metrics"][1]["portraitInViewport"]=False
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"identity outside viewport"): self.run_verify()
+    def test_non_boolean_visibility_rejected(self):
+        self.manifest["about_metrics"][0]["productInViewport"]=1
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"identity outside viewport"): self.run_verify()
     def test_missing_about_identity_rejected(self):
         self.manifest.pop("about_metrics")
         self.write_manifest()

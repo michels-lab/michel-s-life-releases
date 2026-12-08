@@ -66,6 +66,10 @@ def verify_about_identity(manifest, resize_by_view):
         require(isinstance(m, dict) and all(m.get(k) is True for k in
                 ("pane", "avatar", "lab", "product", "author")),
                 "native About identity incomplete: " + slot)
+        # DOM presence alone accepted the 54284154 native screenshots of
+        # Dashboard instead of About. Require the exact source hit-test flags.
+        require(m.get("productInViewport") is True and m.get("portraitInViewport") is True,
+                "native About identity outside viewport: " + slot)
         p, lab, product = (m.get(k) for k in ("portrait", "labSize", "productSize"))
         require(number(p, "width") == 1440 and number(p, "height") == 1920
                 and number(p, "renderWidth") >= 170 and number(p, "renderHeight") >= 220,
