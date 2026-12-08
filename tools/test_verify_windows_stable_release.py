@@ -1,4 +1,6 @@
 import unittest
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 import verify_windows_stable_release as v
@@ -29,6 +31,14 @@ def android():
 
 
 class SplitChannels(unittest.TestCase):
+    def test_public_and_source_gate_import_without_site_packages(self):
+        # Reproduce the destination runner's early source gate environment.
+        # -S excludes site-packages, even when Pillow is installed for PNG tests.
+        result = subprocess.run([sys.executable, "-S", "-c",
+            "import verify_windows_stable_release as v; assert callable(v.source_gates); assert callable(v.verify)"],
+            cwd=Path(__file__).resolve().parent, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_independent_windows_discovery_and_android_latest(self):
         w,a=windows(),android()
         v.android_feed(a)

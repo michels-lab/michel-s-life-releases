@@ -8,7 +8,6 @@ import struct
 import zipfile
 import zlib
 from pathlib import Path
-from PIL import Image, ImageStat, UnidentifiedImageError
 
 SOURCE = "michels-lab/michel-s-life"
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -56,6 +55,9 @@ def png_dimensions(path):
     # Match the master rendered UI gate: CRC and dimensions alone do
     # not prove a PNG actually decodes or contains nontrivial pixels.
     require(path.stat().st_size >= 3000, "native image implausibly small")
+    # Only the image stage needs Pillow. Source/provenance checks and the
+    # independent public verifier must work before any third-party install.
+    from PIL import Image, ImageStat, UnidentifiedImageError
     try:
         with Image.open(path) as raw:
             raw.verify()
