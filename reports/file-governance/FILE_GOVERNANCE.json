@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 15
   },
   "finding_total": 15,
-  "inventory_fingerprint": "a9bc98deeab7eabe52fb1479d8097d396b3f19f77fa1d159c7153f5aece13c42",
+  "inventory_fingerprint": "5bd0087c3feff9027aab4425b12230652496eb7f6f816eabbe71db1e1b22d6a2",
   "evidence_fingerprint": "f4e08412a412de1ba975841631d89cea4ba8826308f71edef1756af376bbce62",
   "files": [
     {
@@ -155,7 +155,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "3e5dd489a5c67d5d860314399121d12d23bb02ab"
+      "blob": "d53b3e27bebf96d51d096477ac1b9ba5dafe64af"
     },
     {
       "path": ".github/workflows/publisher-v3231-preflight.yml",
@@ -190,7 +190,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "213f3f31937aef26940a1e01dddf3dd91d57c13b"
+      "blob": "ed0095615677de5649ec35c8509bda29a8fb981c"
     },
     {
       "path": ".michelslab/GRANADA.md",
@@ -358,7 +358,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "531c57d89acb66da56a97c06c2e70fce3a854a9d"
+      "blob": "3f1223a3ab0c0cb9d8b3e1d224ac97cb6cba3e32"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -477,7 +477,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "6a04d34c125c6c10291e5c40d38dc51831a2eb30"
+      "blob": "4782356122d035af63f91fe2d740760bd8150fa1"
     },
     {
       "path": "tools/test_verify_windows_stable_release.py",
@@ -498,7 +498,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f459201611efc60fdf561ce57bf9506615dc31de"
+      "blob": "122c4c6ab29f52b2d15c1a1596cccfdb9afcd95e"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
