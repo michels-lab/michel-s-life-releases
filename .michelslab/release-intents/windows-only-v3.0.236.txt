@@ -28,5 +28,16 @@
     "Windows first — exact candidate installer"
   ],
   "publication": "destination-owned only; nine immutable verified Windows assets, no change to existing Android tag/latest or historical releases",
-  "physical_acceptance": false
+  "physical_acceptance": false,
+  "retry": {
+    "previous_intent": "ee2896f7cbb2752b8432499e5f6fead81581e748",
+    "previous_run": 48189938199,
+    "reason": "PIL import before decoder install; no assets or release created",
+    "fix_pr": 31,
+    "fix_merge": "d928ee5e25521f9d73555708377e28f2ca541c8a",
+    "verified_runs": [
+      48190100831,
+      48190100874
+    ]
+  }
 }
