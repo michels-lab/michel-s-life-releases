@@ -12,6 +12,10 @@ from pathlib import Path
 SOURCE = "michels-lab/michel-s-life"
 SHA = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"3\.0\.[0-9]+")
+# Release predecessor pins independently verified from the public release
+# metadata. Add a new pin only after the previous version is actually stable.
+UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
+                            "2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51")}
 
 def digest(path):
     h = hashlib.sha256()
@@ -50,7 +54,8 @@ def png_dimensions(path):
                 return width, height
 
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
-    require(VERSION.fullmatch(version) and int(version.split(".")[-1]) > 235, "invalid next Windows version")
+    require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
+    prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
     require(re.fullmatch(r"[0-9a-f]{40}", source_sha), "invalid source SHA")
     require(type(source_run) is int and source_run > 0, "invalid source run")
     require(re.fullmatch(r"v3\.0\.[0-9]+-android-v0\.2\.[0-9]+", android_tag), "invalid preserved Android tag")
@@ -114,9 +119,10 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     upgrade_path = upgrade / "upgrade-manifest.json"
     migration = json.loads(upgrade_path.read_text(encoding="utf-8-sig"))
     require(migration.get("schema") == "michelslab-windows-upgrade-v1" and migration.get("status") == "PASS", "installed upgrade proof not accepted")
-    require(migration.get("source_commit") == source_sha and migration.get("from_version") == "3.0.234" and migration.get("to_version") == version, "installed upgrade source/version mismatch")
+    require(migration.get("source_commit") == source_sha and migration.get("from_version") == prior_version and migration.get("prior_release_tag") == prior_tag and migration.get("to_version") == version, "installed upgrade source/version mismatch")
     require(migration.get("candidate_setup_sha256") == digest(windows / names[0]), "installed upgrade Setup mismatch")
-    require(SHA.fullmatch(str(migration.get("prior_setup_sha256", ""))) and SHA.fullmatch(str(migration.get("synthetic_backup_sha256", ""))), "upgrade digest proof missing")
+    require(migration.get("prior_setup_sha256") == prior_hash, "prior public Setup digest mismatch")
+    require(SHA.fullmatch(str(migration.get("synthetic_backup_sha256", ""))), "upgrade digest proof missing")
     require(type(migration.get("profile_files_verified")) is int and migration["profile_files_verified"] >= 2, "prior profile byte proof missing")
     required = {"prior-stable-installed-and-launched", "in-place-upgrade-preserves-prior-profile-bytes",
                 "synthetic-backup-preserved", "upgraded-executable-launched", "synthetic-backup-survives-relaunch",
@@ -138,6 +144,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
                   "installed_executable_sha256": manifest["installed_executable_sha256"],
                   "native_visual_manifest_sha256": digest(manifest_path),
                   "installed_upgrade_manifest_sha256": digest(upgrade_path),
+                  "upgrade_from_public_tag": prior_tag, "upgrade_from_public_setup_sha256": prior_hash,
                   "assets_sha256": {name: digest(dist / name) for name in names}}
     (dist / "release-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
 

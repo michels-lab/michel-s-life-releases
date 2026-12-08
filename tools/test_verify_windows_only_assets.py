@@ -54,8 +54,8 @@ class VerifyTests(unittest.TestCase):
                 self.manifest["captures"].append({"surface":surface,"viewport":viewport,"path":name,
                      "width":w,"height":h,"sha256":sha(path),"capture_method":"native-webview2-capturepreview","pid":10,"hwnd":20})
         self.write_manifest()
-        self.migration={"schema":"michelslab-windows-upgrade-v1","status":"PASS","source_commit":SHA,"from_version":"3.0.234","to_version":VERSION,
-                        "candidate_setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),"prior_setup_sha256":"c"*64,
+        self.migration={"schema":"michelslab-windows-upgrade-v1","status":"PASS","source_commit":SHA,"from_version":"3.0.235","prior_release_tag":ANDROID,"to_version":VERSION,
+                        "candidate_setup_sha256":sha(self.windows / f"MichelsLife-Setup-v{VERSION}.exe"),"prior_setup_sha256":"2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51",
                         "synthetic_backup_sha256":"d"*64,"profile_files_verified":3,
                         "checks":["prior-stable-installed-and-launched","in-place-upgrade-preserves-prior-profile-bytes","synthetic-backup-preserved","upgraded-executable-launched","synthetic-backup-survives-relaunch","uninstall-preserves-synthetic-backup"]}
         self.write_migration()
@@ -133,6 +133,14 @@ class VerifyTests(unittest.TestCase):
         self.migration["candidate_setup_sha256"]="a"*64
         self.write_migration()
         with self.assertRaisesRegex(ValueError,"upgrade Setup mismatch"): self.run_verify()
+    def test_wrong_predecessor_version_rejected(self):
+        self.migration["from_version"]="3.0.234"
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"source/version mismatch"): self.run_verify()
+    def test_wrong_predecessor_digest_rejected(self):
+        self.migration["prior_setup_sha256"]="c"*64
+        self.write_migration()
+        with self.assertRaisesRegex(ValueError,"prior public Setup digest mismatch"): self.run_verify()
     def test_upgrade_must_preserve_existing_profile(self):
         self.migration["profile_files_verified"]=0
         self.write_migration()
