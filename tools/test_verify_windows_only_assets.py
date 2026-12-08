@@ -151,16 +151,17 @@ class VerifyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"upgrade checks incomplete"): self.run_verify()
     def test_workflow_preserves_android_latest(self):
         text=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
-        self.assertIn("--draft=false --latest",text)
-        self.assertNotIn("--draft=false --latest=false",text)
+        self.assertIn("--draft=false --latest=false",text)
         self.assertIn("--draft --latest=false",text)
         self.assertIn("cmp -s",text)
         self.assertIn("source_sha",text)
         self.assertNotIn("--clobber",text)
-        self.assertIn("MichelsLife-Android-Direct-v0.2.24.apk",text)
-        self.assertIn("(.assets|length)==13",text)
-        self.assertIn("Android Direct 0.2.24 (versionCode 26)",text)
-        self.assertIn("assemble_windows_update_unified.py",text)
+        self.assertNotIn("MichelsLife-Android-Direct-v0.2.24.apk",text)
+        self.assertIn("(.assets|length)==9",text)
+        self.assertNotIn("assemble_windows_update_unified.py",text)
+        self.assertIn("android_feed",text)
+        self.assertIn("select_windows",text)
+        self.assertNotIn("apksigner",text)
 
 if __name__=="__main__":
     unittest.main()

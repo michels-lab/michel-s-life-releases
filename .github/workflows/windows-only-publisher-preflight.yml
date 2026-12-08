@@ -8,6 +8,8 @@ on:
       - 'tools/test_verify_windows_only_assets.py'
       - 'tools/assemble_windows_update_unified.py'
       - 'tools/test_assemble_windows_update_unified.py'
+      - 'tools/verify_windows_stable_release.py'
+      - 'tools/test_verify_windows_stable_release.py'
 permissions:
   contents: read
 jobs:
@@ -21,3 +23,4 @@ jobs:
       - run: |
           python tools/test_verify_windows_only_assets.py
           python tools/test_assemble_windows_update_unified.py
+          python tools/test_verify_windows_stable_release.py

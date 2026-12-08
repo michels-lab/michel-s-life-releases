@@ -1,0 +1,101 @@
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import verify_windows_stable_release as v
+
+
+def asset(tag,name,digest="a"*64):
+    return dict(name=name,digest="sha256:"+digest,size=123,browser_download_url=f"https://github.com/{v.REPO}/releases/download/{tag}/{name}")
+
+
+def release(tag,names):
+    return dict(tag_name=tag,draft=False,prerelease=False,published_at="2026-12-08T12:00:00Z",
+                assets=[asset(tag,n) for n in names])
+
+
+def windows():
+    names=[f"MichelsLife-{kind}v{v.WINDOWS_VERSION}.exe" for kind in ("Setup-","Portable-","")]
+    return release(v.WINDOWS_TAG,[*names,*(n+".sha256" for n in names),"AppBundle.zip","michels_life_icon.ico","release-provenance.json"])
+
+
+def android():
+    p={**v.ANDROID_PINS,"release-provenance.json":v.OLD_PROVENANCE}
+    r=release(v.OLD_TAG,[])
+    r["assets"]=[asset(v.OLD_TAG,n,h) for n,h in p.items()]
+    for kind in ("Setup-","Portable-",""):
+        n=f"MichelsLife-{kind}v3.0.235.exe"
+        r["assets"]+= [asset(v.OLD_TAG,n),asset(v.OLD_TAG,n+".sha256")]
+    return r
+
+
+class SplitChannels(unittest.TestCase):
+    def test_independent_windows_discovery_and_android_latest(self):
+        w,a=windows(),android()
+        v.android_feed(a)
+        self.assertEqual(len(v.model(w)),9)
+        self.assertEqual(v.select_windows([a,w],True),(v.WINDOWS_TAG,"MichelsLife-Setup-v3.0.236.exe"))
+        self.assertEqual(v.select_windows([w,a],False),(v.WINDOWS_TAG,"MichelsLife-Portable-v3.0.236.exe"))
+
+    def test_moving_latest_to_windows_rejected(self):
+        with self.assertRaisesRegex(ValueError,"Android latest"):v.android_feed(windows())
+
+    def test_android_asset_modified_rejected(self):
+        a=android();a["assets"][0]["digest"]="sha256:"+"0"*64
+        with self.assertRaisesRegex(ValueError,"asset changed"):v.android_feed(a)
+
+    def test_android_asset_wrong_url_rejected(self):
+        a=android();a["assets"][0]["browser_download_url"]="https://example.invalid/file"
+        with self.assertRaisesRegex(ValueError,"asset changed"):v.android_feed(a)
+
+    def test_no_android_asset_in_windows_inventory(self):
+        w=windows();w["assets"].append(android()["assets"][0])
+        with self.assertRaisesRegex(ValueError,"nine assets"):v.model(w)
+
+    def test_missing_or_duplicate_windows_binary_rejected(self):
+        w=windows();w["assets"][0]=w["assets"][1]
+        with self.assertRaisesRegex(ValueError,"inventory differs"):v.model(w)
+
+    def test_ambiguous_windows_tag_rejected(self):
+        with self.assertRaisesRegex(ValueError,"ambiguous"):v.select_windows([windows(),windows()],True)
+
+    def test_windows_preview_not_discovered(self):
+        w=windows();w["prerelease"]=True
+        self.assertEqual(v.select_windows([w,android()],True)[0],v.OLD_TAG)
+
+    def test_provenance_matches_exact_public_bytes_and_publisher(self):
+        files=v.model(windows())
+        _,old,old_hash=v.UPGRADE_PINS[v.WINDOWS_VERSION]
+        p=dict(schema=1,platform="windows",source_repo=v.SOURCE,windows_version=v.WINDOWS_VERSION,
+            preserve_android_latest=v.OLD_TAG,upgrade_from_public_tag=old,upgrade_from_public_setup_sha256=old_hash,
+            source_sha="b"*40,source_run=12,publisher_run=34,
+            installed_executable_sha256=files["MichelsLife-Portable-v3.0.236.exe"],
+            native_visual_manifest_sha256="c"*64,installed_upgrade_manifest_sha256="d"*64,
+            assets_sha256={n:h for n,h in files.items() if n!="release-provenance.json"})
+        self.assertEqual(v.validate_provenance(p,files,34),("b"*40,12,34))
+        with self.assertRaisesRegex(ValueError,"wrong completed"):v.validate_provenance(p,files,35)
+        p["assets_sha256"]["AppBundle.zip"]="0"*64
+        with self.assertRaisesRegex(ValueError,"asset provenance"):v.validate_provenance(p,files,34)
+
+    def test_source_exact_main_and_all_shared_gates(self):
+        sha="a"*40
+        src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
+        jobs={"jobs":[dict(name=n,conclusion="success") for n in v.JOBS]}
+        checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",conclusion="success") for n in v.GATES]}
+        with patch.object(v,"api",side_effect=[src,jobs,checks]):v.source_gates(sha,12)
+        checks["workflow_runs"]=[r for r in checks["workflow_runs"] if r["name"]!="GRANADA - account boundary contract"]
+        with patch.object(v,"api",side_effect=[src,jobs,checks]),self.assertRaisesRegex(ValueError,"account boundary"):
+            v.source_gates(sha,12)
+        self.assertNotIn("Build Android test APK",v.GATES)
+        self.assertNotIn("Android UI smoke",v.GATES)
+
+    def test_publisher_does_not_move_latest_or_rebuild_android(self):
+        s=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
+        self.assertIn("--draft=false --latest=false",s)
+        self.assertNotIn("assemble_windows_update_unified.py",s)
+        self.assertNotIn("apksigner",s)
+        self.assertIn("source_gates",s)
+        self.assertIn("android_feed",s)
+        verifier=Path(".github/workflows/verify-life-unified-release.yml").read_text()
+        self.assertIn("verify_windows_stable_release.py --directory",verifier)
+
+if __name__=="__main__":unittest.main()
