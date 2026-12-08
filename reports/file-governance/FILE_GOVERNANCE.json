@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 16
   },
   "finding_total": 16,
-  "inventory_fingerprint": "3aba1a4bbae52b1724d29a143b2d83494fe65ff9bf87b95b66be37fd509cbca9",
+  "inventory_fingerprint": "fe0f4d756e02cfe95d5789c847742a4618de3bc92b775e74c8ba9e3f0b10c96e",
   "evidence_fingerprint": "ddab4a93489cc1a4212335bcd0b24e5d50541655c518152830a2558a4b68e05b",
   "files": [
     {
@@ -365,7 +365,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "3f1223a3ab0c0cb9d8b3e1d224ac97cb6cba3e32"
+      "blob": "60b9e38a1cb45b800e51f92f9faa10f3ab762fb9"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -491,7 +491,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "53fcb375ede0cd1a32718c12f75e0d14b341b0a6"
+      "blob": "fa390315523b6ce0ef91de12fa308fef902880eb"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -505,7 +505,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "122c4c6ab29f52b2d15c1a1596cccfdb9afcd95e"
+      "blob": "e393e450b334a9ca472e1f17a2573d3baf9768a5"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
