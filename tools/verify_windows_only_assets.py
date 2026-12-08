@@ -8,6 +8,7 @@ import struct
 import zipfile
 import zlib
 from pathlib import Path
+from PIL import Image, ImageStat, UnidentifiedImageError
 
 SOURCE = "michels-lab/michel-s-life"
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -51,7 +52,22 @@ def png_dimensions(path):
                 seen_data = True
             if kind == b"IEND":
                 require(length == 0 and seen_data and not f.read(1), "incomplete PNG")
-                return width, height
+                break
+    # Match the master rendered UI gate: CRC and dimensions alone do
+    # not prove a PNG actually decodes or contains nontrivial pixels.
+    require(path.stat().st_size >= 3000, "native image implausibly small")
+    try:
+        with Image.open(path) as raw:
+            raw.verify()
+        with Image.open(path) as raw:
+            require(raw.format == "PNG" and raw.size == (width, height),
+                    "native PNG decoded dimensions mismatch")
+            raw.load()
+            spread = ImageStat.Stat(raw.convert("RGB").resize((80, 80))).stddev
+    except (OSError, UnidentifiedImageError, SyntaxError) as exc:
+        raise ValueError("native PNG decode failed") from exc
+    require(max(spread) >= 9.0, "native image visually near-uniform")
+    return width, height
 
 def verify_about_identity(manifest, resize_by_view):
     # Match NativeAboutEvidence.Accept in the exact source host and bind both

@@ -15,11 +15,18 @@ ANDROID = "v3.0.235-android-v0.2.24"
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-def png(path, width, height, tone):
+def png(path, width, height, tone, *, blank=False, corrupt=False):
     def chunk(kind, payload):
         return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
-    raw = (b"\x00" + bytes([tone, 12, 30]) * width) * height
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",width,height,8,2,0,0,0)) + chunk(b"IDAT",zlib.compress(raw)) + chunk(b"IEND",b""))
+    low, high = bytes([16+tone,40,70]), bytes([180,160,200])
+    if blank:
+        row = bytes([tone,12,30]) * width
+        raw = (b"\x00" + row) * height
+    else:
+        rows = [b"".join((low,high)[((x//24)+phase)%2] for x in range(width)) for phase in (0,1)]
+        raw = b"".join(b"\x00" + rows[(y//24)%2] for y in range(height))
+    payload = zlib.compress(raw) if not corrupt else b"invalid compressed image data" * 250
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",width,height,8,2,0,0,0)) + chunk(b"IDAT",payload) + chunk(b"IEND",b""))
 
 class VerifyTests(unittest.TestCase):
     def setUp(self):
@@ -108,6 +115,22 @@ class VerifyTests(unittest.TestCase):
         p=json.loads((self.dist/"release-provenance.json").read_text())
         self.assertEqual(p["preserve_android_latest"],ANDROID)
         self.assertEqual(len(p["assets_sha256"]),8)
+    def test_blank_capture_with_valid_crc_and_updated_hash_rejected(self):
+        c = self.manifest["captures"][0]
+        p = self.visual/c["path"]
+        png(p,c["width"],c["height"],7,blank=True)
+        c["sha256"]=sha(p); self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"visually near-uniform"): self.run_verify()
+    def test_crc_valid_nondecodable_capture_rejected(self):
+        c = self.manifest["captures"][0]
+        p = self.visual/c["path"]
+        png(p,c["width"],c["height"],7,corrupt=True)
+        c["sha256"]=sha(p); self.write_manifest()
+        with self.assertRaisesRegex(ValueError,"PNG decode failed"): self.run_verify()
+    def test_small_capture_rejected(self):
+        p=self.visual/"tiny.png"
+        png(p,640,480,7,blank=True)
+        with self.assertRaisesRegex(ValueError,"implausibly small"): png_dimensions(p)
     def test_old_false_green_about_manifest_rejected(self):
         for m in self.manifest["about_metrics"]:
             m.pop("productInViewport")
