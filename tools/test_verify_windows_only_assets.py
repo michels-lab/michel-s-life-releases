@@ -428,6 +428,16 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
         self.assertFalse(self.f.dist.exists())
+    def test_previous_manifest_without_first_write_preference_and_domain_evidence_rejected(self):
+        # The previous complete installed report did not prove these P0 paths.
+        missing={"native-recovery-preference-only-resume",
+                 "native-recovery-first-write-two-generations",
+                 "native-recovery-domain-records-restored"}
+        self.assertTrue(missing.issubset(set(self.f.manifest["checks"])))
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in missing]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
     def test_previous_manifest_cannot_certify_current_recovery(self):
         # Hard-code the earlier evidence schema, independently of RECOVERY_CHECKS:
         # an old successful native run is not proof of archived/confirmed resume.
