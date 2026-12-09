@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 81,
+  "tracked_files_total": 82,
   "classified_files_total": 77,
   "docs_content_inspected": 8,
   "large_docs_skipped": 0,
-  "excluded_reports": 4,
+  "excluded_reports": 5,
   "roles": {
     "agent": 2,
     "bitacora": 2,
@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 17
   },
   "finding_total": 17,
-  "inventory_fingerprint": "9a7c0cf019d0909ba5ad2cc7d34314f28ad58744cb5ed06fb075a9c0e38238d5",
+  "inventory_fingerprint": "a469d78ab6efc8d47f43c541fb4ba0f4ae629eb20d489617a83b4c70c36af648",
   "evidence_fingerprint": "a38fb81b5abfdd12d81fe0f4d55ab2dc019f21586afae6a2d0eee4845eafe7c7",
   "files": [
     {
@@ -218,7 +218,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "21fca649282c8376bdad7e26cb04016e98d6736d"
+      "blob": "f0cbe1291a53669bf1f7a66d9ebf019db9490397"
     },
     {
       "path": ".michelslab/project.yml",
@@ -379,7 +379,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "3bbdffb1103ee1c37eb275573ba39f8b1b788fe9"
+      "blob": "6d116a998ee0da708de7e9bfd3178c479759a18b"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -393,7 +393,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "0f3e4420c0d50655c361da0f2ba69b4726ab4690"
+      "blob": "e2f045c489909d5a0448210efe29c842fcc60169"
     },
     {
       "path": "docs/audit/2026-12-09-windows-completion-evidence.md",

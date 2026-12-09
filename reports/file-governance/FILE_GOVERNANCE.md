@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 81; classified: 77; readable documents: 8; above read cap: 0; findings: 17.
+Tracked: 82; classified: 77; readable documents: 8; above read cap: 0; findings: 17.
 
 ## File roles
 
