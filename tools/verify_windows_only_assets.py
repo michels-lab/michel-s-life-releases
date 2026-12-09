@@ -21,7 +21,9 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8"}
 MINI_CHECKS = {"native-floating-focus-pause-resume-dismiss-restore-hide",
                "native-floating-focus-close-keeps-app-and-session"}
-NEXT_EVIDENCE_DIGESTS = ("native_mini_capture_sha256","cold_startup_frame_sha256",
+COMPLETION_CHECKS = {"native-focus-completion-visible-while-hidden",
+                     "native-focus-completion-single-event-and-break-distinction"}
+NEXT_EVIDENCE_DIGESTS = ("native_mini_capture_sha256","native_focus_completion_capture_sha256","cold_startup_frame_sha256",
                         "prior_startup_frame_sha256","upgraded_startup_frame_sha256")
 
 def digest(path):
@@ -128,11 +130,33 @@ def verify_startup_sample(path, executable_sha, clean_required):
               **{k+"_count":v for k,v in counts.items()}}
     require(all(type(m.get(k)) is int and m[k]==v for k,v in expected.items()),
             "startup sample summary inconsistent")
-    coverage=counts["content"]>=3 and max(gaps)<=1500
+    coverage=counts["content"]>=3 and max(gaps)<=1500 and all(f["kind"]=="content" for f in samples[-3:])
     clean=coverage and counts["white"]==0 and counts["black"]==0
     require(coverage and m.get("coverage_ok") is True and m.get("clean") is clean,
             "startup frame coverage or verdict invalid")
     require(not clean_required or clean, "visible startup white/black flash detected")
+    return digest(path)
+
+
+def verify_focus_completion(visual, manifest):
+    m=manifest.get("focus_completion_capture")
+    require(isinstance(m,dict) and m.get("path")=="windows-focus-completion.png"
+            and m.get("capture_method")=="native-composited-screen",
+            "native completion capture missing")
+    path=visual / m["path"]
+    require(path.is_file() and digest(path)==m.get("sha256"), "completion capture digest mismatch")
+    dims=png_dimensions(path,(320,135),(1000,600))
+    require(dims==(m.get("width"),m.get("height")), "completion capture dimensions mismatch")
+    require(m["sha256"]!=manifest["mini_capture"]["sha256"] and
+            all(m["sha256"]!=c.get("sha256") for c in manifest["captures"]),
+            "completion capture duplicates another surface")
+    from PIL import Image
+    with Image.open(path) as raw:
+        rgb=raw.convert("RGB")
+        points=[rgb.getpixel((x,y)) for y in range(8,rgb.height-8,3) for x in range(8,rgb.width-8,3)]
+    navy=sum(abs(r-16)<=5 and abs(g-23)<=5 and abs(b-40)<=5 for r,g,b in points)
+    cyan=sum(90<=r<=145 and g>=210 and b>=230 for r,g,b in points)
+    require(navy>=100 and cyan>=40,"completion brand colors absent from composed capture")
     return digest(path)
 
 
@@ -196,7 +220,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     required_checks = {"fresh-onboarding-confirmed-and-persisted", "synthetic-alarm-created",
                        "synthetic-alarm-persisted-after-reload"}
     if version=="3.0.237":
-        required_checks |= MINI_CHECKS
+        required_checks |= MINI_CHECKS | COMPLETION_CHECKS
     require(isinstance(checks, list) and len(checks) == len(required_checks) and
             all(isinstance(check, str) for check in checks) and set(checks) == required_checks,
             "synthetic runtime persistence proof missing")
@@ -263,6 +287,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     extra={}
     if version=="3.0.237":
         extra["native_mini_capture_sha256"]=verify_mini_and_startup(visual,manifest)
+        extra["native_focus_completion_capture_sha256"]=verify_focus_completion(visual,manifest)
         extra["cold_startup_frame_sha256"]=verify_startup_sample(visual/"cold-startup-frames.json",manifest["installed_executable_sha256"],True)
     upgrade_path = upgrade / "upgrade-manifest.json"
     migration = json.loads(upgrade_path.read_text(encoding="utf-8-sig"))
