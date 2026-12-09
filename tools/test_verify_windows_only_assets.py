@@ -424,6 +424,14 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.manifest["startup_brand_capture"]["capture_method"]="headless-browser"
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"native startup brand capture"):self.run_recovery()
+    def test_brand_duplicate_home_capture_rejected(self):
+        from shutil import copyfile
+        f=self.f
+        capture=f.manifest["captures"][0]
+        copyfile(f.visual/capture["path"],f.visual/"windows-startup-brand.png")
+        f.manifest["startup_brand_capture"].update(width=capture["width"],height=capture["height"],sha256=capture["sha256"])
+        f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"startup brand capture"):self.run_recovery()
     def test_wrong_predecessor_executable_rejected(self):
         self.base.sample(self.base.prior,PRIOR_EXE_PINS["3.0.237"])
         self.f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)

@@ -210,8 +210,8 @@ def verify_startup_brand(visual, manifest):
         colors={rgb.getpixel((x,y)) for x in range(int(width*.25),int(width*.75),3)
                 for y in range(int(height*.30),int(height*.80),3)}
     require(len(colors)>=24,"startup brand capture lacks central color detail")
-    for key in ("home_capture","about_capture","mini_capture","focus_completion_capture"):
-        require(manifest.get(key,{}).get("sha256")!=actual,"startup brand capture duplicates another surface")
+    for other in [*manifest["captures"],manifest.get("mini_capture",{}),manifest.get("focus_completion_capture",{})]:
+        require(other.get("sha256")!=actual,"startup brand capture duplicates another surface")
     return actual
 
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
