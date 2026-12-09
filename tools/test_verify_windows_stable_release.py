@@ -98,6 +98,8 @@ class SplitChannels(unittest.TestCase):
                          "native-device-audio-import-and-legacy-migration",
                          "native-device-audio-idb-clean-recovery",
                          "native-device-audio-full-profile-restart",
+                         "native-device-audio-archive-cancel-keeps-selected",
+                         "native-device-audio-archive-first-restore-verified",
                          "native-device-audio-archive-confirm-cancel-restore",
                          "native-device-audio-archive-reuses-generations-and-keeps-schedules",
                          "native-device-language-explicit-choice-persisted",

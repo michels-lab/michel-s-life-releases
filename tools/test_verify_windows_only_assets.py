@@ -434,6 +434,12 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
         self.assertFalse(self.f.dist.exists())
+    def test_aggregate_archive_pass_without_step_evidence_rejected(self):
+        old={"native-device-audio-archive-cancel-keeps-selected","native-device-audio-archive-first-restore-verified"}
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
     def test_prior_audio_manifest_without_archive_selection_rejected(self):
         old={"native-device-audio-archive-confirm-cancel-restore","native-device-audio-archive-reuses-generations-and-keeps-schedules"}
         self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
