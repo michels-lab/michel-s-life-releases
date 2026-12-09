@@ -40,7 +40,9 @@ RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
                    "native-full-profile-restart-restores-and-reloads",
                    "native-device-audio-import-and-legacy-migration",
                    "native-device-audio-idb-clean-recovery",
-                   "native-device-audio-full-profile-restart"}
+                   "native-device-audio-full-profile-restart",
+                   "native-device-audio-archive-confirm-cancel-restore",
+                   "native-device-audio-archive-reuses-generations-and-keeps-schedules"}
 RESTART_CHECKS = ("native-full-profile-restart-preserves-generations",
                   "native-full-profile-restart-restores-and-reloads",
                   "native-device-audio-full-profile-restart")
