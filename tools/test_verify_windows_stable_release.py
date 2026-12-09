@@ -82,10 +82,19 @@ class SplitChannels(unittest.TestCase):
         p["native_startup_brand_capture_sha256"]="a"*64
         with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
         p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
+        with self.assertRaisesRegex(ValueError,"restart provenance missing"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
+            profile_recreated=True,checks=["native-full-profile-restart-preserves-generations","native-full-profile-restart-restores-and-reloads"])
         self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        p["native_recovery_restart"]["second_pid"]=10
+        with self.assertRaisesRegex(ValueError,"restart process identity"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_restart"]["second_pid"]=11
         for required in ("native-device-alarm-archive-recovery-idempotent",
                          "native-recovery-stale-confirmation-rejected",
-                         "native-recovery-confirmed-resume-rotates-and-reloads"):
+                         "native-recovery-confirmed-resume-rotates-and-reloads",
+                         "native-save-hint-checkpoint-without-periodic-flush",
+                         "native-full-profile-restart-preserves-generations",
+                         "native-full-profile-restart-restores-and-reloads"):
             with self.subTest(required=required):
                 self.assertIn(required,v.RECOVERY_CHECKS)
                 p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS-{required})

@@ -34,7 +34,23 @@ RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
                    "native-device-alarm-recovery-disabled-and-reloaded",
                    "native-device-alarm-archive-recovery-idempotent",
                    "native-recovery-stale-confirmation-rejected",
-                   "native-recovery-confirmed-resume-rotates-and-reloads"}
+                   "native-recovery-confirmed-resume-rotates-and-reloads",
+                   "native-save-hint-checkpoint-without-periodic-flush",
+                   "native-full-profile-restart-preserves-generations",
+                   "native-full-profile-restart-restores-and-reloads"}
+RESTART_CHECKS = ("native-full-profile-restart-preserves-generations",
+                  "native-full-profile-restart-restores-and-reloads")
+
+def verify_recovery_restart(proof, first_pid=None):
+    require(isinstance(proof,dict) and set(proof)=={"first_pid","second_pid","profile_removed_before_restart","profile_recreated","checks"},
+            "native recovery restart provenance missing")
+    first,second=proof["first_pid"],proof["second_pid"]
+    require(type(first) is int and first>0 and type(second) is int and second>0 and first!=second and
+            (first_pid is None or first==first_pid),"native recovery restart process identity invalid")
+    require(proof["profile_removed_before_restart"] is True and proof["profile_recreated"] is True and
+            proof["checks"]==list(RESTART_CHECKS),"native recovery restart proof incomplete")
+    return proof
+
 NEXT_EVIDENCE_DIGESTS = ("native_mini_capture_sha256","native_focus_completion_capture_sha256","cold_startup_frame_sha256",
                         "prior_startup_frame_sha256","upgraded_startup_frame_sha256")
 
@@ -324,6 +340,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     if version=="3.0.238":
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         extra["native_recovery_checks"]=sorted(RECOVERY_CHECKS)
+        extra["native_recovery_restart"]=verify_recovery_restart(manifest.get("recovery_restart"),next(iter(processes))[0])
     if version in ("3.0.237","3.0.238"):
         extra["native_mini_capture_sha256"]=verify_mini_and_startup(visual,manifest)
         extra["native_focus_completion_capture_sha256"]=verify_focus_completion(visual,manifest)

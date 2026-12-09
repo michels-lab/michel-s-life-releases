@@ -6,7 +6,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
-from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS
+from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS, RESTART_CHECKS
 
 SHA = "a" * 40
 VERSION = "3.0.236"
@@ -381,6 +381,8 @@ class RecoveryWindowsTests(unittest.TestCase):
             (f.windows/(old+".sha256")).unlink()
             (f.windows/(new+".sha256")).write_text(f"{sha(f.windows/new)}  {new}\n")
         f.manifest["checks"]+=sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS)
+        f.manifest["recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
+                                           profile_recreated=True,checks=list(RESTART_CHECKS))
         f.manifest["startup_metrics"]["officialBrandPainted"]=True
         from PIL import Image, ImageDraw
         im=Image.new("RGB",(640,480),(16,23,40))
@@ -402,6 +404,7 @@ class RecoveryWindowsTests(unittest.TestCase):
         p=json.loads((self.f.dist/"release-provenance.json").read_text())
         self.assertEqual(p["upgrade_from_public_tag"],"v3.0.237")
         self.assertEqual(p["native_recovery_checks"],sorted(RECOVERY_CHECKS))
+        self.assertEqual(p["native_recovery_restart"],self.f.manifest["recovery_restart"])
         self.assertEqual(p["native_startup_brand_capture_sha256"],self.f.manifest["startup_brand_capture"]["sha256"])
         self.assertEqual(len(list(self.f.dist.iterdir())),9)
     def test_each_new_checkpoint_is_required(self):
@@ -424,6 +427,24 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
         self.assertFalse(self.f.dist.exists())
+    def test_prior_recovery_manifest_without_restart_rejected(self):
+        proof=self.f.manifest.pop("recovery_restart")
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"restart provenance missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
+    def test_restart_requires_distinct_capture_bound_processes(self):
+        proof=dict(self.f.manifest["recovery_restart"])
+        for changes in ({"second_pid":10},{"first_pid":999},{"first_pid":True},{"second_pid":0}):
+            with self.subTest(changes=changes):
+                self.f.manifest["recovery_restart"]={**proof,**changes};self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"restart process identity"):self.run_recovery()
+    def test_restart_requires_full_cleanup_and_exact_checks(self):
+        proof=dict(self.f.manifest["recovery_restart"])
+        for changes in ({"profile_removed_before_restart":False},{"profile_recreated":False},
+                        {"checks":[RESTART_CHECKS[0],RESTART_CHECKS[0]]},{"checks":[RESTART_CHECKS[0]]}):
+            with self.subTest(changes=changes):
+                self.f.manifest["recovery_restart"]={**proof,**changes};self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"restart proof incomplete"):self.run_recovery()
     def test_brand_lifecycle_required(self):
         self.f.manifest["startup_metrics"]["officialBrandPainted"]=False
         self.f.write_manifest()
