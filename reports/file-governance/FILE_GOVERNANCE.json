@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 75,
-  "classified_files_total": 71,
+  "tracked_files_total": 76,
+  "classified_files_total": 72,
   "docs_content_inspected": 7,
   "large_docs_skipped": 0,
   "excluded_reports": 4,
@@ -14,15 +14,15 @@
     "index": 1,
     "source": 6,
     "test": 10,
-    "unknown": 16,
+    "unknown": 17,
     "workflow": 24
   },
   "finding_counts": {
-    "UNKNOWN_PURPOSE": 16
+    "UNKNOWN_PURPOSE": 17
   },
-  "finding_total": 16,
-  "inventory_fingerprint": "d9bc6a6180fbe0efb203c665de7a536d7d97895f8d31bba1fa6f971db51d39a3",
-  "evidence_fingerprint": "ddab4a93489cc1a4212335bcd0b24e5d50541655c518152830a2558a4b68e05b",
+  "finding_total": 17,
+  "inventory_fingerprint": "7eec33b7aecfd97a5c495cf955828c0f49630df600865e50a3cd41bc9a4bdd44",
+  "evidence_fingerprint": "a38fb81b5abfdd12d81fe0f4d55ab2dc019f21586afae6a2d0eee4845eafe7c7",
   "files": [
     {
       "path": ".github/workflows/file-governance-audit.yml",
@@ -333,6 +333,13 @@
       "blob": "d213f9c625cb75ab175f6c9c15c1f7676c6701e5"
     },
     {
+      "path": ".michelslab/release-intents/windows-only-v3.0.237.txt",
+      "role": "unknown",
+      "purpose": "function unknown: owner classification required",
+      "certainty": "unknown",
+      "blob": "4461141501111f269797372f5b3722de3f0c26cb"
+    },
+    {
       "path": "AGENTS.md",
       "role": "agent",
       "purpose": "assistant role/instructions",
@@ -365,7 +372,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "92f94b2084496d4a76f4d1437964f4755f76a07a"
+      "blob": "a43827cfb5ed7a4f14bc99f986a965c2eea8820b"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -663,6 +670,15 @@
       "code": "UNKNOWN_PURPOSE",
       "severity": "review",
       "path": ".michelslab/release-intents/windows-only-v3.0.236.txt",
+      "observation": "No reliable purpose category from path",
+      "recommendation": "Declare role after reviewing usage",
+      "state": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "0e2d0b5393abd8e6",
+      "code": "UNKNOWN_PURPOSE",
+      "severity": "review",
+      "path": ".michelslab/release-intents/windows-only-v3.0.237.txt",
       "observation": "No reliable purpose category from path",
       "recommendation": "Declare role after reviewing usage",
       "state": "REVIEW_REQUIRED"
