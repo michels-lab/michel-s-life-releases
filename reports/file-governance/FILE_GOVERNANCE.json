@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 74,
-  "classified_files_total": 70,
-  "docs_content_inspected": 6,
+  "tracked_files_total": 75,
+  "classified_files_total": 71,
+  "docs_content_inspected": 7,
   "large_docs_skipped": 0,
   "excluded_reports": 4,
   "roles": {
     "agent": 2,
     "bitacora": 2,
     "config": 6,
-    "document": 3,
+    "document": 4,
     "index": 1,
     "source": 6,
     "test": 10,
@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 16
   },
   "finding_total": 16,
-  "inventory_fingerprint": "d260ad8a8d4517ba4b6138a4b00a1ee386679092000dc10ff9baa6528c1122f2",
+  "inventory_fingerprint": "d9bc6a6180fbe0efb203c665de7a536d7d97895f8d31bba1fa6f971db51d39a3",
   "evidence_fingerprint": "ddab4a93489cc1a4212335bcd0b24e5d50541655c518152830a2558a4b68e05b",
   "files": [
     {
@@ -375,6 +375,13 @@
       "blob": "613dbc4d526d6f66e150b5c8c367d204de94dd7c"
     },
     {
+      "path": "docs/audit/2026-12-09-windows-completion-evidence.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "78a621b8bb13d87e8d390a487482ecb2a2a476ac"
+    },
+    {
       "path": "louderme-desktop/latest.json",
       "role": "config",
       "purpose": "machine-readable configuration",
@@ -484,14 +491,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "fef56a3407a7e386afcc8efc44e797552fc3d62a"
+      "blob": "523a93179b97f9e62c5edb61cb8c6a56620287c4"
     },
     {
       "path": "tools/test_verify_windows_stable_release.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "29e5c80e693be02841338d9951c30b952deeb2f7"
+      "blob": "ae11b04573eb63889d6aa32c5c52f8edc12741a5"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -505,7 +512,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "83cbeb96a511d2c8cac0dc98908ea68cac354a27"
+      "blob": "7247d9fe8719c2e67c7b394e0f15beb51c7ab7ab"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
