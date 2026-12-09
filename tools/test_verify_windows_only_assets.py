@@ -417,6 +417,17 @@ class RecoveryWindowsTests(unittest.TestCase):
                 self.f.write_manifest()
                 with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
                 self.assertFalse(self.f.dist.exists())
+    def test_prior_complete_recovery_without_actual_dialogs_is_not_238_release_evidence(self):
+        # Explicitly reject the previous all-green installed manifest: direct
+        # synthetic restore and store checks do not prove the user's real dialogs.
+        missing={"native-recovery-board-dialog-cancel-restore-safety-point",
+                 "native-recovery-resume-warning-default-no-explicit-yes",
+                 "native-recovery-exit-warning-default-no-explicit-yes"}
+        self.assertTrue(missing.issubset(set(self.f.manifest["checks"])))
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in missing]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
     def test_previous_manifest_cannot_certify_current_recovery(self):
         # Hard-code the earlier evidence schema, independently of RECOVERY_CHECKS:
         # an old successful native run is not proof of archived/confirmed resume.
