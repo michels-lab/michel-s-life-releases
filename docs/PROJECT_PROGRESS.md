@@ -1,3 +1,7 @@
+## 2026-12-09 — GRANADA: Windows 3.0.238 process-tree publication gate
+
+**62% → 62% (5/8).** [#34](https://github.com/michels-lab/michel-s-life-releases/pull/34) draft `19428f418a13560d76d2b213ed43054af472fca1` reconciled with governance-only main `66508e60b8c05886909bbbb941943840bbfb95b3`. Version-specific publication and independent public verifier now require exactly one successful completed native PowerShell process-tree regression step for 3.0.238. Seven negative cases cover absent inventory, missing, skipped, failed, incomplete, duplicate and unrelated step; older 3.0.236/237 retain their exact contracts. [Preflight 48367765930](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48367765930) and [independent stable verifier 48367765973](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48367765973) SUCCESS on exact candidate; does not certify new source runtime. Source [#259](https://github.com/michels-lab/michel-s-life/pull/259) `235a35cd`, [native run 48367212059](https://github.com/michels-lab/michel-s-life/actions/runs/48367212059) pending. No merge, intent, publication or feed change. Official Windows v3.0.237 and paired Android v0.2.24 preserved. Prior File Steward proof remains historical; physical acceptance and fresh paired APK signature/bytes check pending.
+
 # Michel's Life Releases — distribución
 
 **62% (5/8 hitos)** · 2026-12-09. Baseline of the distribution repository, distinct from app progress 53% (8/15).
