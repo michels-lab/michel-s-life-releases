@@ -78,7 +78,7 @@
       "detail": "Independent API verification: run 48366048590 attempt 1 SUCCESS, audited c5c8d9c6603b063d13b83c9c38044149747ffe86, observed 17a788fc39a4012b5e83b1e6e97934ee22eea7d4, fingerprint equal, 81 tracked / 77 classified / 4 excluded; exact forward compare only five generated outputs. REPORT_ONLY_DRIFT_VERIFIED at observation, not future HEAD or product acceptance."
     }
   ],
-  "current_phase": "Windows stable 3.0.237 independently verified; candidate 3.0.238 #34 exact 2/2 destination checks, source native gate pending; paired Android retained and prior File Steward proof historical.",
+  "current_phase": "Windows 3.0.238 gates #34 and #37 integrated after exact preflight; source #259 merged, #262 actual recovery dialog candidate pending installed QA; Windows 3.0.237 still stable.",
   "source_report": "https://github.com/michels-lab/michel-s-life-releases/blob/main/docs/PROJECT_PROGRESS.md",
   "source_merge_sha": "c5c8d9c6603b063d13b83c9c38044149747ffe86",
   "latest_public_release": "v3.0.237",
@@ -99,7 +99,7 @@
     "Hosted synthetic upgrade is not physical owner acceptance.",
     "Android development remains suspended; preserve existing stable and do not dispatch new Android work."
   ],
-  "next_audit": "Exact source 48367212059 native installed/upgrade and all applicable gates; inspect exact artifacts, merge and main source CI before any publication intent.",
+  "next_audit": "Source #262 exact native 48372459456 pending; verify actual artifact hashes, integrate after QA, validate exact main, P0 data and all release gates before publication.",
   "note": "Independent distribution route; not the application's 53% (8/15). No new release, Android development, physical acceptance or paid service.",
   "file_steward_receipt": {
     "run_id": 48366048590,
@@ -112,6 +112,51 @@
     "scope": "historical verified observation"
   },
   "last_granada": {
+    "date": "2026-12-09",
+    "progress_before": 62,
+    "progress_after": 62,
+    "verified": 5,
+    "total": 8,
+    "candidate_pr": "https://github.com/michels-lab/michel-s-life-releases/pull/37",
+    "candidate_sha": "95fbb081b7195a1395650b7ff2195a186f1cb4f9",
+    "merge_sha": "e1ec57ae4df30cd7a7eea91136398ff7f0736b18",
+    "source_sha": "95ba30bdf3362a45d2ee9b80e95297d67d572841",
+    "source_pr": "https://github.com/michels-lab/michel-s-life/pull/262",
+    "preflight_run": 48372696471,
+    "independent_verifier_run": 48372696524,
+    "workflows": {
+      "success": 2,
+      "total": 2,
+      "pending": 0,
+      "failed": 0
+    },
+    "status": "merged_gate_source_native_pending",
+    "publication_intent": false,
+    "new_release_published": false,
+    "integrated_previous": {
+      "pr": 34,
+      "sha": "19428f418a13560d76d2b213ed43054af472fca1",
+      "merge_sha": "94e8126cc44607a8ca48d3922206104bdca7367c",
+      "workflows": {
+        "success": 2,
+        "total": 2
+      },
+      "runs": [
+        48367765930,
+        48367765973
+      ]
+    },
+    "deliverables": [
+      "Integrated #34 exact 2/2; merge delta only three progress/log docs.",
+      "Integrated #37 exact 2/2; require three real board/exit/resume dialog and pre-restore safety point checkpoints, independent verifier exact provenance, reject earlier complete manifest.",
+      "No release intent or feed changes; no Android rebuild."
+    ],
+    "remaining": [
+      "Source #262 exact native 48372459456 pending; verify actual artifact hashes, integrate after QA, validate exact main, P0 data and all release gates before publication.",
+      "Physical owner and fresh paired APK verification remain separate; Android suspended."
+    ]
+  },
+  "previous_granada_process_tree_20261209": {
     "date": "2026-12-09",
     "progress_before": 62,
     "progress_after": 62,
