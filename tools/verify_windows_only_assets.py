@@ -15,7 +15,14 @@ VERSION = re.compile(r"3\.0\.[0-9]+")
 # Release predecessor pins independently verified from the public release
 # metadata. Add a new pin only after the previous version is actually stable.
 UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
-                            "2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51")}
+                            "2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51"),
+                "3.0.237": ("3.0.236", "v3.0.236",
+                            "12d9d8a6e6c6eff1519eeff678c3e3c7dc3c9e4d91dfe7989369d4b5f25b0ee0")}
+PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8"}
+MINI_CHECKS = {"native-floating-focus-pause-resume-dismiss-restore-hide",
+               "native-floating-focus-close-keeps-app-and-session"}
+NEXT_EVIDENCE_DIGESTS = ("native_mini_capture_sha256","cold_startup_frame_sha256",
+                        "prior_startup_frame_sha256","upgraded_startup_frame_sha256")
 
 def digest(path):
     h = hashlib.sha256()
@@ -28,7 +35,7 @@ def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def png_dimensions(path):
+def png_dimensions(path, min_size=(640,480), max_size=(3000,2000)):
     with path.open("rb") as f:
         require(f.read(8) == b"\x89PNG\r\n\x1a\n", "invalid PNG signature")
         width = height = 0
@@ -46,7 +53,7 @@ def png_dimensions(path):
             if not width:
                 require(kind == b"IHDR" and length == 13, "PNG lacks IHDR")
                 width, height = struct.unpack(">II", data[:8])
-                require(640 <= width <= 3000 and 480 <= height <= 2000, "PNG dimensions invalid")
+                require(min_size[0] <= width <= max_size[0] and min_size[1] <= height <= max_size[1], "PNG dimensions invalid")
             if kind == b"IDAT":
                 seen_data = True
             if kind == b"IEND":
@@ -102,6 +109,57 @@ def verify_about_identity(manifest, resize_by_view):
                 "native About viewport mismatch: " + slot)
 
 
+def verify_startup_sample(path, executable_sha, clean_required):
+    require(path.is_file(), "startup frame evidence missing")
+    m=json.loads(path.read_text(encoding="utf-8-sig"))
+    require(m.get("schema")=="michelslab-windows-startup-samples-v1"
+            and m.get("executable_sha256")==executable_sha, "startup frame executable mismatch")
+    samples=m.get("samples")
+    require(isinstance(samples,list) and 12<=len(samples)<=2000, "startup frame coverage insufficient")
+    require(all(isinstance(f,dict) and type(f.get("ms")) is int and 0<=f["ms"]<=120000
+                and type(f.get("valid")) is int and 72<=f["valid"]<=96
+                and type(f.get("distinct")) is int and 1<=f["distinct"]<=f["valid"]
+                and f.get("kind") in {"white","black","cover","content"}
+                for f in samples), "invalid startup sample")
+    gaps=[b["ms"]-a["ms"] for a,b in zip(samples,samples[1:])]
+    require(all(g>0 for g in gaps), "startup sample order invalid")
+    counts={k:sum(f["kind"]==k for f in samples) for k in ("white","black","content")}
+    expected={"sample_count":len(samples),"max_gap_ms":max(gaps),
+              **{k+"_count":v for k,v in counts.items()}}
+    require(all(type(m.get(k)) is int and m[k]==v for k,v in expected.items()),
+            "startup sample summary inconsistent")
+    coverage=counts["content"]>=3 and max(gaps)<=1500
+    clean=coverage and counts["white"]==0 and counts["black"]==0
+    require(coverage and m.get("coverage_ok") is True and m.get("clean") is clean,
+            "startup frame coverage or verdict invalid")
+    require(not clean_required or clean, "visible startup white/black flash detected")
+    return digest(path)
+
+
+def verify_mini_and_startup(visual, manifest):
+    startup=manifest.get("startup_metrics")
+    require(isinstance(startup,dict) and all(startup.get(k) is True for k in
+            ("coverPainted","coverFrontmostBeforeNavigation","defaultBackgroundMatched","releasedAfterReady","coverDisposed"))
+            and type(startup.get("elapsedMs")) is int and 0<startup["elapsedMs"]<=240000,
+            "native startup lifecycle proof missing")
+    m=manifest.get("mini_capture")
+    require(isinstance(m,dict) and m.get("path")=="windows-mini-pomodoro.png"
+            and m.get("capture_method")=="native-composited-screen",
+            "native floating mini capture missing")
+    path=visual / m["path"]
+    require(path.is_file() and digest(path)==m.get("sha256"), "mini capture digest mismatch")
+    dims=png_dimensions(path,(280,120),(1000,600))
+    require(dims==(m.get("width"),m.get("height")), "mini capture dimensions mismatch")
+    from PIL import Image
+    with Image.open(path) as raw:
+        rgb=raw.convert("RGB")
+        points=[rgb.getpixel((x,y)) for y in range(8,rgb.height-8,3) for x in range(8,rgb.width-8,3)]
+    navy=sum(abs(r-16)<=5 and abs(g-23)<=5 and abs(b-40)<=5 for r,g,b in points)
+    cyan=sum(90<=r<=145 and g>=210 and b>=230 for r,g,b in points)
+    require(navy>=100 and cyan>=40,"mini brand colors absent from composed capture")
+    return digest(path)
+
+
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
     require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
     prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
@@ -137,6 +195,8 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     checks = manifest.get("checks")
     required_checks = {"fresh-onboarding-confirmed-and-persisted", "synthetic-alarm-created",
                        "synthetic-alarm-persisted-after-reload"}
+    if version=="3.0.237":
+        required_checks |= MINI_CHECKS
     require(isinstance(checks, list) and len(checks) == len(required_checks) and
             all(isinstance(check, str) for check in checks) and set(checks) == required_checks,
             "synthetic runtime persistence proof missing")
@@ -200,6 +260,10 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
             and by_view["wide"]["viewportHeight"]-by_view["compact"]["viewportHeight"]>=24,
             "native CSS viewport separation too small")
     verify_about_identity(manifest, by_view)
+    extra={}
+    if version=="3.0.237":
+        extra["native_mini_capture_sha256"]=verify_mini_and_startup(visual,manifest)
+        extra["cold_startup_frame_sha256"]=verify_startup_sample(visual/"cold-startup-frames.json",manifest["installed_executable_sha256"],True)
     upgrade_path = upgrade / "upgrade-manifest.json"
     migration = json.loads(upgrade_path.read_text(encoding="utf-8-sig"))
     require(migration.get("schema") == "michelslab-windows-upgrade-v1" and migration.get("status") == "PASS", "installed upgrade proof not accepted")
@@ -211,6 +275,13 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     required = {"prior-stable-installed-and-launched", "in-place-upgrade-preserves-prior-profile-bytes",
                 "synthetic-backup-preserved", "upgraded-executable-launched", "synthetic-backup-survives-relaunch",
                 "uninstall-preserves-synthetic-backup"}
+    if version=="3.0.237":
+        required.add("upgraded-startup-samples-clean")
+        extra["prior_startup_frame_sha256"]=verify_startup_sample(upgrade/"prior-startup-frames.json",PRIOR_EXE_PINS[version],False)
+        extra["upgraded_startup_frame_sha256"]=verify_startup_sample(upgrade/"upgraded-startup-frames.json",manifest["installed_executable_sha256"],True)
+        require(migration.get("prior_startup_frame_sha256")==extra["prior_startup_frame_sha256"]
+                and migration.get("candidate_startup_frame_sha256")==extra["upgraded_startup_frame_sha256"],
+                "startup sample upgrade manifest digest mismatch")
     upgrade_checks = migration.get("checks")
     require(isinstance(upgrade_checks,list) and len(upgrade_checks)==len(required) and
             all(isinstance(check,str) for check in upgrade_checks) and set(upgrade_checks)==required,
@@ -230,7 +301,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
                   "native_display_preflight_sha256": digest(display_path),
                   "installed_upgrade_manifest_sha256": digest(upgrade_path),
                   "upgrade_from_public_tag": prior_tag, "upgrade_from_public_setup_sha256": prior_hash,
-                  "assets_sha256": {name: digest(dist / name) for name in names}}
+                  "assets_sha256": {name: digest(dist / name) for name in names}, **extra}
     (dist / "release-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
 
 if __name__ == "__main__":
