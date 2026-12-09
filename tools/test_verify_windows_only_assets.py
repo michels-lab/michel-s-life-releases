@@ -434,6 +434,15 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
         self.assertFalse(self.f.dist.exists())
+    def test_missing_exact_board_export_or_alarm_external_roundtrip_rejected(self):
+        original=list(self.f.manifest["checks"])
+        for required in ("native-recovery-exact-content-selection-and-export","native-device-alarm-external-roundtrip-disabled-idempotent"):
+            with self.subTest(required=required):
+                self.f.manifest["checks"]=[x for x in original if x != required]
+                self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+        self.f.manifest["checks"]=original
     def test_prior_audio_manifest_without_integrity_isolation_and_export_rejected(self):
         old={"native-device-audio-same-metadata-conflicts-preserved","native-device-focus-damaged-neighbor-isolated","native-device-focus-export-dialog-cancel-save-verified","native-device-alarm-export-dialog-cancel-save-verified"}
         original=list(self.f.manifest["checks"])

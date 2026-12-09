@@ -29,6 +29,8 @@ COMPLETION_CHECKS = {"native-focus-completion-visible-while-hidden",
 OWNER_POLISH_CHECKS = {"visible-focus-music-transport-with-advanced-closed",
                        "native-floating-focus-text-fit-and-music-control"}
 RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
+                   "native-recovery-exact-content-selection-and-export",
+                   "native-device-alarm-external-roundtrip-disabled-idempotent",
                    "native-webview-storage-clean-freezes-recovery",
                    "native-recovery-canonical-restore-and-reload",
                    "native-device-alarm-recovery-disabled-and-reloaded",
