@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 17
   },
   "finding_total": 17,
-  "inventory_fingerprint": "54e0272533dd91baaca162e4b078231705a04daf06bbf484bb2d69a1188fb2cc",
+  "inventory_fingerprint": "7f72b4d2de633dac5906490777c4080d410ebc0b2eb1b601c57af7fc8694c7dd",
   "evidence_fingerprint": "a38fb81b5abfdd12d81fe0f4d55ab2dc019f21586afae6a2d0eee4845eafe7c7",
   "files": [
     {
@@ -218,7 +218,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "22a45d00e23e572b0bffd2eae2600cdec2d2a484"
+      "blob": "007f8319d6e9ae719e5c2d81463b8b72a7fe3cd8"
     },
     {
       "path": ".michelslab/project.yml",
@@ -379,7 +379,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "14e5bbc0722dc75b227e40dc289be322b332d4af"
+      "blob": "791c201dafd45d255b94033f5504b39a15193547"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -393,7 +393,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "9ae57a327001b4f7eb971d1b1c30bc003b45c046"
+      "blob": "f0218f14f50952ed99a0ecea315da8813b5433a4"
     },
     {
       "path": "docs/audit/2026-12-09-windows-completion-evidence.md",
@@ -533,14 +533,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5e0ed5970e7fb3c0fb1e3597c55317060365a7f7"
+      "blob": "650eb75e7505285333e16e2e812a07fa26e9d139"
     },
     {
       "path": "tools/test_verify_windows_stable_release.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "072d1793ef0070a1ecc7b1198c174c447688eaae"
+      "blob": "520334ee4e2eb06420864ac7fc5e133c22211375"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -554,7 +554,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "8c0da0ef5f3a301f6d57dbe7d5e494c046720f2d"
+      "blob": "33076f27645232dd685e3360b4226ce764c17429"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
