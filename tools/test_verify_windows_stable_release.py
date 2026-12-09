@@ -46,6 +46,22 @@ class SplitChannels(unittest.TestCase):
         self.assertEqual(v.select_windows([a,w],True),(v.WINDOWS_TAG,"MichelsLife-Setup-v3.0.236.exe"))
         self.assertEqual(v.select_windows([w,a],False),(v.WINDOWS_TAG,"MichelsLife-Portable-v3.0.236.exe"))
 
+    def test_next_windows_version_and_extra_provenance(self):
+        version="3.0.237";tag="v"+version
+        names=[f"MichelsLife-{kind}v{version}.exe" for kind in ("Setup-","Portable-","")]
+        w=release(tag,[*names,*(n+".sha256" for n in names),"AppBundle.zip","michels_life_icon.ico","release-provenance.json"])
+        files=v.model(w,version)
+        self.assertEqual(v.select_windows([windows(),w,android()],True),(tag,names[0]))
+        _,old,old_hash=v.UPGRADE_PINS[version]
+        p=dict(schema=1,platform="windows",source_repo=v.SOURCE,windows_version=version,
+            preserve_android_latest=v.OLD_TAG,upgrade_from_public_tag=old,upgrade_from_public_setup_sha256=old_hash,
+            source_sha="b"*40,source_run=12,publisher_run=34,installed_executable_sha256=files[names[1]],
+            native_visual_manifest_sha256="c"*64,installed_upgrade_manifest_sha256="d"*64,native_display_preflight_sha256="e"*64,
+            assets_sha256={n:h for n,h in files.items() if n!="release-provenance.json"})
+        with self.assertRaisesRegex(ValueError,"startup/mini evidence digest"):v.validate_provenance(p,files,34,version)
+        p.update({key:"f"*64 for key in v.NEXT_EVIDENCE_DIGESTS})
+        self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        with self.assertRaisesRegex(ValueError,"unapproved Windows version"):v.model(w,"3.0.999")
     def test_moving_latest_to_windows_rejected(self):
         with self.assertRaisesRegex(ValueError,"Android latest"):v.android_feed(windows())
 

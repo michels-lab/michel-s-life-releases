@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -44,11 +44,13 @@ def android_feed(release):
                 "preserved Android asset changed: "+name)
 
 
-def model(release):
-    require(release.get("tag_name")==WINDOWS_TAG and release.get("draft") is False
+def model(release,version=WINDOWS_VERSION):
+    require(version in UPGRADE_PINS,"unapproved Windows version")
+    tag="v"+version
+    require(release.get("tag_name")==tag and release.get("draft") is False
             and release.get("prerelease") is False and bool(release.get("published_at")),
             "not the pinned Windows-only stable")
-    names=[f"MichelsLife-{kind}v{WINDOWS_VERSION}.exe" for kind in ("Setup-","Portable-","")]
+    names=[f"MichelsLife-{kind}v{version}.exe" for kind in ("Setup-","Portable-","")]
     expected={*names,*(n+".sha256" for n in names),"AppBundle.zip","michels_life_icon.ico","release-provenance.json"}
     assets=release.get("assets")
     require(isinstance(assets,list) and len(assets)==9,"Windows-only inventory must contain exactly nine assets")
@@ -57,7 +59,7 @@ def model(release):
     for a in assets:
         name=a["name"];sha=a.get("digest") or ""
         require(type(a.get("size")) is int and a["size"]>0 and sha.startswith("sha256:") and HEX64.fullmatch(sha[7:])
-                and a.get("browser_download_url")==f"https://github.com/{REPO}/releases/download/{WINDOWS_TAG}/{name}",
+                and a.get("browser_download_url")==f"https://github.com/{REPO}/releases/download/{tag}/{name}",
                 "invalid public Windows asset: "+name)
         files[name]=sha[7:]
     return files
@@ -93,10 +95,11 @@ def catalog():
     raise ValueError("release history exceeds bounded scan")
 
 
-def validate_provenance(p,files,publisher_run):
-    version,prior,prior_hash=UPGRADE_PINS[WINDOWS_VERSION]
+def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
+    require(version in UPGRADE_PINS,"unapproved Windows version")
+    _,prior,prior_hash=UPGRADE_PINS[version]
     require(p.get("schema")==1 and p.get("platform")=="windows" and p.get("source_repo")==SOURCE
-            and p.get("windows_version")==WINDOWS_VERSION and p.get("preserve_android_latest")==OLD_TAG
+            and p.get("windows_version")==version and p.get("preserve_android_latest")==OLD_TAG
             and p.get("upgrade_from_public_tag")==prior and p.get("upgrade_from_public_setup_sha256")==prior_hash,
             "Windows source/predecessor provenance mismatch")
     sha=p.get("source_sha");run=p.get("source_run");pub=p.get("publisher_run")
@@ -104,9 +107,12 @@ def validate_provenance(p,files,publisher_run):
             "missing Windows source/publisher identity")
     require(publisher_run is None or pub==publisher_run,"wrong completed Windows publisher run")
     require(p.get("assets_sha256")=={n:h for n,h in files.items() if n!="release-provenance.json"},"Windows asset provenance mismatch")
-    require(p.get("installed_executable_sha256")==files[f"MichelsLife-Portable-v{WINDOWS_VERSION}.exe"],"installed payload mismatch")
+    require(p.get("installed_executable_sha256")==files[f"MichelsLife-Portable-v{version}.exe"],"installed payload mismatch")
     for key in ("native_visual_manifest_sha256","installed_upgrade_manifest_sha256","native_display_preflight_sha256"):
         require(HEX64.fullmatch(str(p.get(key,""))),"missing native evidence digest")
+    if version=="3.0.237":
+        for key in NEXT_EVIDENCE_DIGESTS:
+            require(HEX64.fullmatch(str(p.get(key,""))),"missing startup/mini evidence digest: "+key)
     return sha,run,pub
 
 
@@ -128,29 +134,31 @@ def source_gates(sha,run):
 
 def verify(directory,publisher_run=None):
     android_feed(api(f"repos/{REPO}/releases/latest"))
-    rel=api(f"repos/{REPO}/releases/tags/{WINDOWS_TAG}")
-    files=model(rel)
-    for installed in (True,False):
-        tag,name=select_windows(catalog(),installed)
-        require(tag==WINDOWS_TAG,"Windows updater does not discover pinned stable")
+    releases=catalog()
+    tag,_=select_windows(releases,True)
+    version=tag.removeprefix("v")
+    require(version in UPGRADE_PINS and tag=="v"+version,"Windows updater selected an unapproved tag")
+    require(select_windows(releases,False)[0]==tag,"installed and portable channels disagree")
+    rel=api(f"repos/{REPO}/releases/tags/{tag}")
+    files=model(rel,version)
     directory.mkdir(parents=True,exist_ok=True)
-    args=["gh","release","download",WINDOWS_TAG,"--repo",REPO,"--dir",str(directory)]
+    args=["gh","release","download",tag,"--repo",REPO,"--dir",str(directory)]
     for name in files:args.extend(["--pattern",name])
     cmd(*args,quiet=True)
     for name,h in files.items():
         require((directory/name).is_file() and digest(directory/name)==h,"public Windows asset hash drift: "+name)
-    names=[f"MichelsLife-{kind}v{WINDOWS_VERSION}.exe" for kind in ("Setup-","Portable-","")]
+    names=[f"MichelsLife-{kind}v{version}.exe" for kind in ("Setup-","Portable-","")]
     for name in names:sidecar(directory,name,files)
     require(files[names[1]]==files[names[2]],"legacy alias differs from portable")
     p=json.loads((directory/"release-provenance.json").read_text())
-    sha,run,pub=validate_provenance(p,files,publisher_run)
+    sha,run,pub=validate_provenance(p,files,publisher_run,version)
     source_gates(sha,run)
     publish=api(f"repos/{REPO}/actions/runs/{pub}")
     require(publish.get("name")=="Publish verified Windows-only Michel's Life (destination-owned)"
             and publish.get("event")=="push" and publish.get("head_branch")=="main"
             and publish.get("conclusion")=="success","Windows publisher not successful")
     android_feed(api(f"repos/{REPO}/releases/latest"))
-    print(f"VERIFIED_WINDOWS_STABLE: {WINDOWS_TAG}; nine downloaded hashes, exact source/native/upgrade gates, Android latest unchanged {OLD_TAG}. Physical acceptance not implied.")
+    print(f"VERIFIED_WINDOWS_STABLE: {tag}; nine downloaded hashes, exact source/native/upgrade gates, Android latest unchanged {OLD_TAG}. Physical acceptance not implied.")
 
 
 if __name__=="__main__":

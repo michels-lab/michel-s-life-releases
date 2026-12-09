@@ -6,7 +6,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
-from verify_windows_only_assets import verify, png_dimensions
+from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS
 
 SHA = "a" * 40
 VERSION = "3.0.236"
@@ -264,6 +264,72 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("android_feed",text)
         self.assertIn("select_windows",text)
         self.assertNotIn("apksigner",text)
+
+class NextWindowsTests(unittest.TestCase):
+    def setUp(self):
+        self.f=VerifyTests("test_exact_package_and_native_proof")
+        self.f.setUp()
+        self.addCleanup(self.f.tearDown)
+        f=self.f
+        for kind in ("Setup-","Portable-",""):
+            old=f"MichelsLife-{kind}v3.0.236.exe";new=f"MichelsLife-{kind}v3.0.237.exe"
+            (f.windows/old).rename(f.windows/new)
+            (f.windows/(old+".sha256")).unlink()
+            (f.windows/(new+".sha256")).write_text(f"{sha(f.windows/new)}  {new}\n")
+        f.manifest["checks"]+=sorted(MINI_CHECKS)
+        f.manifest["startup_metrics"]={k:True for k in ("coverPainted","coverFrontmostBeforeNavigation","defaultBackgroundMatched","releasedAfterReady","coverDisposed")}
+        f.manifest["startup_metrics"]["elapsedMs"]=2600
+        from PIL import Image, ImageDraw
+        image=Image.new("RGB",(308,142),(16,23,40))
+        draw=ImageDraw.Draw(image);draw.rectangle((177,59,290,93),fill=(117,228,255))
+        for i in range(20):draw.rectangle((17+i*5,60,20+i*5,90),fill=(180+i*3,220,235))
+        mini=f.visual/"windows-mini-pomodoro.png";image.save(mini,compress_level=0)
+        f.manifest["mini_capture"]=dict(path=mini.name,capture_method="native-composited-screen",width=308,height=142,sha256=sha(mini))
+        f.write_manifest()
+        f.migration.update(from_version="3.0.236",prior_release_tag="v3.0.236",to_version="3.0.237",
+            prior_setup_sha256=UPGRADE_PINS["3.0.237"][2])
+        f.migration["checks"].append("upgraded-startup-samples-clean")
+        self.cold=f.visual/"cold-startup-frames.json";self.prior=f.upgrade/"prior-startup-frames.json";self.warm=f.upgrade/"upgraded-startup-frames.json"
+        self.sample(self.cold,f.manifest["installed_executable_sha256"])
+        self.sample(self.prior,PRIOR_EXE_PINS["3.0.237"],white=True)
+        self.sample(self.warm,f.manifest["installed_executable_sha256"])
+        f.migration.update(prior_startup_frame_sha256=sha(self.prior),candidate_startup_frame_sha256=sha(self.warm));f.write_migration()
+    def sample(self,path,exe,white=False):
+        samples=[dict(ms=1000+i*80,kind=("white" if white and i==0 else "cover" if i<5 else "content"),valid=96,distinct=(1 if i<5 else 15)) for i in range(15)]
+        path.write_text(json.dumps(dict(schema="michelslab-windows-startup-samples-v1",executable_sha256=exe,sample_count=15,
+            white_count=int(white),black_count=0,content_count=10,max_gap_ms=80,coverage_ok=True,clean=not white,samples=samples)))
+    def run_next(self):
+        f=self.f;verify(f.windows,f.visual,f.upgrade,f.dist,"3.0.237",SHA,123,ANDROID)
+    def test_next_exact_and_previous_still_supported(self):
+        self.run_next()
+        p=json.loads((self.f.dist/"release-provenance.json").read_text())
+        self.assertEqual(len(list(self.f.dist.iterdir())),9)
+        self.assertEqual(p["upgrade_from_public_tag"],"v3.0.236")
+        self.assertEqual(p["native_mini_capture_sha256"],self.f.manifest["mini_capture"]["sha256"])
+    def test_missing_mini_rejected(self):
+        self.f.manifest.pop("mini_capture");self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"mini capture missing"):self.run_next()
+    def test_missing_close_check_rejected(self):
+        self.f.manifest["checks"].remove("native-floating-focus-close-keeps-app-and-session");self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_next()
+    def test_browser_mini_rejected(self):
+        self.f.manifest["mini_capture"]["capture_method"]="headless-browser";self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"mini capture missing"):self.run_next()
+    def test_false_lifecycle_rejected(self):
+        self.f.manifest["startup_metrics"]["coverPainted"]=1;self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"lifecycle proof"):self.run_next()
+    def test_white_candidate_rejected(self):
+        self.sample(self.cold,self.f.manifest["installed_executable_sha256"],white=True)
+        with self.assertRaisesRegex(ValueError,"white/black flash"):self.run_next()
+    def test_summary_forgery_rejected(self):
+        m=json.loads(self.cold.read_text());m["white_count"]=3;self.cold.write_text(json.dumps(m))
+        with self.assertRaisesRegex(ValueError,"summary inconsistent"):self.run_next()
+    def test_warm_wrong_executable_rejected(self):
+        self.sample(self.warm,"b"*64)
+        with self.assertRaisesRegex(ValueError,"executable mismatch"):self.run_next()
+    def test_migration_sample_hash_rejected(self):
+        self.f.migration["candidate_startup_frame_sha256"]="b"*64;self.f.write_migration()
+        with self.assertRaisesRegex(ValueError,"manifest digest mismatch"):self.run_next()
 
 if __name__=="__main__":
     unittest.main()
