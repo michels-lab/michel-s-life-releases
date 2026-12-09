@@ -1,6 +1,6 @@
 # Michel's Life Releases — distribución
 
-**50% (4/8 hitos)** · 2026-12-09. Baseline of the distribution repository, distinct from app progress 53% (8/15).
+**62% (5/8 hitos)** · 2026-12-09. Baseline of the distribution repository, distinct from app progress 53% (8/15).
 
 Finite distribution acceptance route: official Windows v3.0.237 and preserved paired Android Direct v0.2.24, distinct from application development; exact provenance, independent delivery, owner/device acceptance and HEAD audit.
 
@@ -13,6 +13,6 @@ Finite distribution acceptance route: official Windows v3.0.237 and preserved pa
 | D05 Reverificación independiente de la APK pareada, firma y descarga exactas | Pendiente | Current read verified metadata and Windows/paired-channel preservation, not fresh independent Android binary/signature verification.  |
 | D06 Actualización/instalación Windows en equipo real del propietario | Pendiente | Hosted synthetic upgrade is not physical owner acceptance.  |
 | D07 Instalación/actualización Android Direct en dispositivo real | Pendiente | Android development remains suspended; preserve existing stable and do not dispatch new Android work.  |
-| D08 Atestación File Steward de HEAD de distribución verificada externamente | Pendiente | Existing reports do not contain AUDIT_PROOF.json; candidate producer does not certify its own success.  |
+| D08 Atestación File Steward de HEAD de distribución verificada externamente | Verificado | Independent API verification: run 48366048590 attempt 1 SUCCESS, audited c5c8d9c6603b063d13b83c9c38044149747ffe86, observed 17a788fc39a4012b5e83b1e6e97934ee22eea7d4, fingerprint equal, 81 tracked / 77 classified / 4 excluded; exact forward compare only five generated outputs. REPORT_ONLY_DRIFT_VERIFIED at observation, not future HEAD or product acceptance. [Run](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48366048590) · [Proof](https://github.com/michels-lab/michel-s-life-releases/blob/17a788fc39a4012b5e83b1e6e97934ee22eea7d4/reports/file-governance/AUDIT_PROOF.json) |
 
 No new release, Android work or physical acceptance. Existing PR #34 remains separate. See [RELEASE_AUDIT_LOG](../RELEASE_AUDIT_LOG.md).
