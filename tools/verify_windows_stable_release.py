@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -110,9 +110,12 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
     require(p.get("installed_executable_sha256")==files[f"MichelsLife-Portable-v{version}.exe"],"installed payload mismatch")
     for key in ("native_visual_manifest_sha256","installed_upgrade_manifest_sha256","native_display_preflight_sha256"):
         require(HEX64.fullmatch(str(p.get(key,""))),"missing native evidence digest")
-    if version=="3.0.237":
+    if version in ("3.0.237","3.0.238"):
         for key in NEXT_EVIDENCE_DIGESTS:
             require(HEX64.fullmatch(str(p.get(key,""))),"missing startup/mini evidence digest: "+key)
+    if version=="3.0.238":
+        require(HEX64.fullmatch(str(p.get("native_startup_brand_capture_sha256",""))),"startup brand evidence digest missing")
+        require(p.get("native_recovery_checks")==sorted(RECOVERY_CHECKS),"native recovery checkpoints missing or invalid")
     return sha,run,pub
 
 

@@ -17,12 +17,20 @@ VERSION = re.compile(r"3\.0\.[0-9]+")
 UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                             "2c60bfaeed2a857cf3e9352c992d11945e3cb7b473dcc3b52a508c6f5fafab51"),
                 "3.0.237": ("3.0.236", "v3.0.236",
-                            "12d9d8a6e6c6eff1519eeff678c3e3c7dc3c9e4d91dfe7989369d4b5f25b0ee0")}
-PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8"}
+                            "12d9d8a6e6c6eff1519eeff678c3e3c7dc3c9e4d91dfe7989369d4b5f25b0ee0"),
+                "3.0.238": ("3.0.237", "v3.0.237",
+                            "3116606ffcaa1a66871074975756adc82b7f60480f2ca26ad93ac18ab340b9a0")}
+PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
+                  "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3"}
 MINI_CHECKS = {"native-floating-focus-pause-resume-dismiss-restore-hide",
                "native-floating-focus-close-keeps-app-and-session"}
 COMPLETION_CHECKS = {"native-focus-completion-visible-while-hidden",
                      "native-focus-completion-single-event-and-break-distinction"}
+OWNER_POLISH_CHECKS = {"visible-focus-music-transport-with-advanced-closed",
+                       "native-floating-focus-text-fit-and-music-control"}
+RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
+                   "native-webview-storage-clean-freezes-recovery",
+                   "native-recovery-canonical-restore-and-reload"}
 NEXT_EVIDENCE_DIGESTS = ("native_mini_capture_sha256","native_focus_completion_capture_sha256","cold_startup_frame_sha256",
                         "prior_startup_frame_sha256","upgraded_startup_frame_sha256")
 
@@ -184,6 +192,28 @@ def verify_mini_and_startup(visual, manifest):
     return digest(path)
 
 
+def verify_startup_brand(visual, manifest):
+    startup=manifest.get("startup_metrics",{})
+    require(startup.get("officialBrandPainted") is True,"official startup brand proof missing")
+    capture=manifest.get("startup_brand_capture",{})
+    require(capture.get("path")=="windows-startup-brand.png" and
+            capture.get("capture_method")=="native-composited-screen","native startup brand capture missing")
+    path=visual/"windows-startup-brand.png"
+    require(path.is_file(),"native startup brand capture missing")
+    actual=digest(path)
+    require(capture.get("sha256")==actual,"startup brand capture digest mismatch")
+    width,height=png_dimensions(path,(300,200),(3000,2000))
+    require((capture.get("width"),capture.get("height"))==(width,height),"startup brand capture dimensions mismatch")
+    from PIL import Image
+    with Image.open(path) as im:
+        rgb=im.convert("RGB")
+        colors={rgb.getpixel((x,y)) for x in range(int(width*.25),int(width*.75),3)
+                for y in range(int(height*.30),int(height*.80),3)}
+    require(len(colors)>=24,"startup brand capture lacks central color detail")
+    for key in ("home_capture","about_capture","mini_capture","focus_completion_capture"):
+        require(manifest.get(key,{}).get("sha256")!=actual,"startup brand capture duplicates another surface")
+    return actual
+
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
     require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
     prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
@@ -219,8 +249,10 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     checks = manifest.get("checks")
     required_checks = {"fresh-onboarding-confirmed-and-persisted", "synthetic-alarm-created",
                        "synthetic-alarm-persisted-after-reload"}
-    if version=="3.0.237":
+    if version in ("3.0.237","3.0.238"):
         required_checks |= MINI_CHECKS | COMPLETION_CHECKS
+    if version=="3.0.238":
+        required_checks |= OWNER_POLISH_CHECKS | RECOVERY_CHECKS
     require(isinstance(checks, list) and len(checks) == len(required_checks) and
             all(isinstance(check, str) for check in checks) and set(checks) == required_checks,
             "synthetic runtime persistence proof missing")
@@ -285,7 +317,10 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
             "native CSS viewport separation too small")
     verify_about_identity(manifest, by_view)
     extra={}
-    if version=="3.0.237":
+    if version=="3.0.238":
+        extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
+        extra["native_recovery_checks"]=sorted(RECOVERY_CHECKS)
+    if version in ("3.0.237","3.0.238"):
         extra["native_mini_capture_sha256"]=verify_mini_and_startup(visual,manifest)
         extra["native_focus_completion_capture_sha256"]=verify_focus_completion(visual,manifest)
         extra["cold_startup_frame_sha256"]=verify_startup_sample(visual/"cold-startup-frames.json",manifest["installed_executable_sha256"],True)
@@ -300,7 +335,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     required = {"prior-stable-installed-and-launched", "in-place-upgrade-preserves-prior-profile-bytes",
                 "synthetic-backup-preserved", "upgraded-executable-launched", "synthetic-backup-survives-relaunch",
                 "uninstall-preserves-synthetic-backup"}
-    if version=="3.0.237":
+    if version in ("3.0.237","3.0.238"):
         required.add("upgraded-startup-samples-clean")
         extra["prior_startup_frame_sha256"]=verify_startup_sample(upgrade/"prior-startup-frames.json",PRIOR_EXE_PINS[version],False)
         extra["upgraded_startup_frame_sha256"]=verify_startup_sample(upgrade/"upgraded-startup-frames.json",manifest["installed_executable_sha256"],True)

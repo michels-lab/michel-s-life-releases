@@ -6,7 +6,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
-from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS
+from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS
 
 SHA = "a" * 40
 VERSION = "3.0.236"
@@ -367,6 +367,68 @@ class NextWindowsTests(unittest.TestCase):
     def test_migration_sample_hash_rejected(self):
         self.f.migration["candidate_startup_frame_sha256"]="b"*64;self.f.write_migration()
         with self.assertRaisesRegex(ValueError,"manifest digest mismatch"):self.run_next()
+
+class RecoveryWindowsTests(unittest.TestCase):
+    def setUp(self):
+        self.base=NextWindowsTests("test_next_exact_and_previous_still_supported")
+        self.base.setUp()
+        self.addCleanup(self.base.doCleanups)
+        self.f=self.base.f
+        f=self.f
+        for kind in ("Setup-","Portable-",""):
+            old=f"MichelsLife-{kind}v3.0.237.exe";new=f"MichelsLife-{kind}v3.0.238.exe"
+            (f.windows/old).rename(f.windows/new)
+            (f.windows/(old+".sha256")).unlink()
+            (f.windows/(new+".sha256")).write_text(f"{sha(f.windows/new)}  {new}\n")
+        f.manifest["checks"]+=sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS)
+        f.manifest["startup_metrics"]["officialBrandPainted"]=True
+        from PIL import Image, ImageDraw
+        im=Image.new("RGB",(640,480),(16,23,40))
+        draw=ImageDraw.Draw(im)
+        for i in range(32):
+            draw.rectangle((170+i*9,160,176+i*9,330),fill=(130+i,180,230))
+        brand=f.visual/"windows-startup-brand.png";im.save(brand,compress_level=0)
+        f.manifest["startup_brand_capture"]=dict(path=brand.name,capture_method="native-composited-screen",width=640,height=480,sha256=sha(brand))
+        f.write_manifest()
+        f.migration.update(from_version="3.0.237",prior_release_tag="v3.0.237",to_version="3.0.238",
+                           prior_setup_sha256=UPGRADE_PINS["3.0.238"][2])
+        self.base.sample(self.base.prior,PRIOR_EXE_PINS["3.0.238"])
+        f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)
+        f.write_migration()
+    def run_recovery(self):
+        f=self.f;verify(f.windows,f.visual,f.upgrade,f.dist,"3.0.238",SHA,123,ANDROID)
+    def test_exact_recovery_candidate(self):
+        self.run_recovery()
+        p=json.loads((self.f.dist/"release-provenance.json").read_text())
+        self.assertEqual(p["upgrade_from_public_tag"],"v3.0.237")
+        self.assertEqual(p["native_recovery_checks"],sorted(RECOVERY_CHECKS))
+        self.assertEqual(p["native_startup_brand_capture_sha256"],self.f.manifest["startup_brand_capture"]["sha256"])
+        self.assertEqual(len(list(self.f.dist.iterdir())),9)
+    def test_each_new_checkpoint_is_required(self):
+        checks=list(self.f.manifest["checks"])
+        for check in sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS):
+            with self.subTest(check=check):
+                self.f.manifest["checks"]=[c for c in checks if c!=check]
+                self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+    def test_brand_lifecycle_required(self):
+        self.f.manifest["startup_metrics"]["officialBrandPainted"]=False
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"official startup brand"):self.run_recovery()
+    def test_wrong_brand_hash_rejected(self):
+        self.f.manifest["startup_brand_capture"]["sha256"]="b"*64
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"startup brand capture digest"):self.run_recovery()
+    def test_browser_brand_rejected(self):
+        self.f.manifest["startup_brand_capture"]["capture_method"]="headless-browser"
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"native startup brand capture"):self.run_recovery()
+    def test_wrong_predecessor_executable_rejected(self):
+        self.base.sample(self.base.prior,PRIOR_EXE_PINS["3.0.237"])
+        self.f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)
+        self.f.write_migration()
+        with self.assertRaisesRegex(ValueError,"executable"):self.run_recovery()
 
 if __name__=="__main__":
     unittest.main()
