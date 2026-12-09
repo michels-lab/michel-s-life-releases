@@ -61,6 +61,9 @@ class SplitChannels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"startup/mini evidence digest"):v.validate_provenance(p,files,34,version)
         p.update({key:"f"*64 for key in v.NEXT_EVIDENCE_DIGESTS})
         self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        self.assertIn("native_focus_completion_capture_sha256",v.NEXT_EVIDENCE_DIGESTS)
+        p.pop("native_focus_completion_capture_sha256")
+        with self.assertRaisesRegex(ValueError,"native_focus_completion_capture_sha256"):v.validate_provenance(p,files,34,version)
         with self.assertRaisesRegex(ValueError,"unapproved Windows version"):v.model(w,"3.0.999")
     def test_moving_latest_to_windows_rejected(self):
         with self.assertRaisesRegex(ValueError,"Android latest"):v.android_feed(windows())

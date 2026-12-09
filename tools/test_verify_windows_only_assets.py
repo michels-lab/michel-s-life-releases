@@ -6,7 +6,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
-from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS
+from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS
 
 SHA = "a" * 40
 VERSION = "3.0.236"
@@ -276,7 +276,7 @@ class NextWindowsTests(unittest.TestCase):
             (f.windows/old).rename(f.windows/new)
             (f.windows/(old+".sha256")).unlink()
             (f.windows/(new+".sha256")).write_text(f"{sha(f.windows/new)}  {new}\n")
-        f.manifest["checks"]+=sorted(MINI_CHECKS)
+        f.manifest["checks"]+=sorted(MINI_CHECKS | COMPLETION_CHECKS)
         f.manifest["startup_metrics"]={k:True for k in ("coverPainted","coverFrontmostBeforeNavigation","defaultBackgroundMatched","releasedAfterReady","coverDisposed")}
         f.manifest["startup_metrics"]["elapsedMs"]=2600
         from PIL import Image, ImageDraw
@@ -285,6 +285,11 @@ class NextWindowsTests(unittest.TestCase):
         for i in range(20):draw.rectangle((17+i*5,60,20+i*5,90),fill=(180+i*3,220,235))
         mini=f.visual/"windows-mini-pomodoro.png";image.save(mini,compress_level=0)
         f.manifest["mini_capture"]=dict(path=mini.name,capture_method="native-composited-screen",width=308,height=142,sha256=sha(mini))
+        notice=Image.new("RGB",(360,160),(16,23,40))
+        draw=ImageDraw.Draw(notice);draw.rectangle((16,119,175,149),fill=(117,228,255))
+        for i in range(24):draw.rectangle((17+i*9,39,21+i*9,64),fill=(180+i*2,220,235))
+        completion=f.visual/"windows-focus-completion.png";notice.save(completion,compress_level=0)
+        f.manifest["focus_completion_capture"]=dict(path=completion.name,capture_method="native-composited-screen",width=360,height=160,sha256=sha(completion))
         f.write_manifest()
         f.migration.update(from_version="3.0.236",prior_release_tag="v3.0.236",to_version="3.0.237",
             prior_setup_sha256=UPGRADE_PINS["3.0.237"][2])
@@ -306,6 +311,38 @@ class NextWindowsTests(unittest.TestCase):
         self.assertEqual(len(list(self.f.dist.iterdir())),9)
         self.assertEqual(p["upgrade_from_public_tag"],"v3.0.236")
         self.assertEqual(p["native_mini_capture_sha256"],self.f.manifest["mini_capture"]["sha256"])
+        self.assertEqual(p["native_focus_completion_capture_sha256"],self.f.manifest["focus_completion_capture"]["sha256"])
+    def test_old_mini_only_evidence_rejected(self):
+        self.f.manifest["checks"]=[c for c in self.f.manifest["checks"] if c not in COMPLETION_CHECKS]
+        self.f.manifest.pop("focus_completion_capture")
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_next()
+    def test_missing_notice_capture_rejected(self):
+        self.f.manifest.pop("focus_completion_capture");self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"completion capture missing"):self.run_next()
+    def test_notice_wrong_hash_rejected(self):
+        self.f.manifest["focus_completion_capture"]["sha256"]="b"*64;self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"completion capture digest"):self.run_next()
+    def test_notice_browser_capture_rejected(self):
+        self.f.manifest["focus_completion_capture"]["capture_method"]="headless-browser";self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"completion capture missing"):self.run_next()
+    def test_notice_wrong_dimensions_rejected(self):
+        self.f.manifest["focus_completion_capture"]["width"]=361;self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"completion capture dimensions"):self.run_next()
+    def test_notice_missing_break_checkpoint_rejected(self):
+        self.f.manifest["checks"].remove("native-focus-completion-single-event-and-break-distinction");self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_next()
+    def test_startup_returning_to_cover_rejected(self):
+        m=json.loads(self.cold.read_text());m["samples"][-1]["kind"]="cover";m["content_count"]-=1
+        self.cold.write_text(json.dumps(m))
+        with self.assertRaisesRegex(ValueError,"coverage or verdict invalid"):self.run_next()
+    def test_notice_unrelated_render_rejected(self):
+        from PIL import Image, ImageDraw
+        path=self.f.visual/"windows-focus-completion.png"
+        im=Image.new("RGB",(360,160),(100,60,30));ImageDraw.Draw(im).rectangle((0,0,179,159),fill=(230,220,200))
+        im.save(path,compress_level=0)
+        self.f.manifest["focus_completion_capture"]["sha256"]=sha(path);self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"completion brand colors"):self.run_next()
     def test_missing_mini_rejected(self):
         self.f.manifest.pop("mini_capture");self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"mini capture missing"):self.run_next()
