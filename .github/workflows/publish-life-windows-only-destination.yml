@@ -49,7 +49,7 @@ jobs:
           PYTHONPATH=tools python3 - <<'PY'
           import os
           from verify_windows_stable_release import source_gates,android_feed,api,REPO
-          source_gates(os.environ["SOURCE_SHA"],int(os.environ["SOURCE_RUN"]))
+          source_gates(os.environ["SOURCE_SHA"],int(os.environ["SOURCE_RUN"]),os.environ["VERSION"])
           android_feed(api(f"repos/{REPO}/releases/latest"))
           PY
       - name: Download actual same-run Windows binary package

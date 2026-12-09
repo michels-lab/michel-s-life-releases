@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 76,
-  "classified_files_total": 72,
-  "docs_content_inspected": 7,
+  "tracked_files_total": 82,
+  "classified_files_total": 77,
+  "docs_content_inspected": 8,
   "large_docs_skipped": 0,
-  "excluded_reports": 4,
+  "excluded_reports": 5,
   "roles": {
     "agent": 2,
     "bitacora": 2,
-    "config": 6,
-    "document": 4,
+    "config": 7,
+    "document": 5,
     "index": 1,
-    "source": 6,
-    "test": 10,
+    "source": 7,
+    "test": 12,
     "unknown": 17,
     "workflow": 24
   },
@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 17
   },
   "finding_total": 17,
-  "inventory_fingerprint": "7eec33b7aecfd97a5c495cf955828c0f49630df600865e50a3cd41bc9a4bdd44",
+  "inventory_fingerprint": "a469d78ab6efc8d47f43c541fb4ba0f4ae629eb20d489617a83b4c70c36af648",
   "evidence_fingerprint": "a38fb81b5abfdd12d81fe0f4d55ab2dc019f21586afae6a2d0eee4845eafe7c7",
   "files": [
     {
@@ -29,14 +29,14 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "684f84f31b17596334dc92f30eb44ab8333b5bfb"
+      "blob": "100cfa77b073f8b80ac5d7c17a42f55a6ba91dc0"
     },
     {
       "path": ".github/workflows/file-steward-pr-validation.yml",
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "b234471be4f1c04dbcf755cd820162b6774b8d3a"
+      "blob": "eb8236970e71358033f6b5f7f34c6b893b596190"
     },
     {
       "path": ".github/workflows/granada-life-destination-v3230-preflight.yml",
@@ -214,6 +214,13 @@
       "blob": "ab030cd86d86a9e4d5bc19cad3c7ea2782c57114"
     },
     {
+      "path": ".michelslab/project-progress.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "f0cbe1291a53669bf1f7a66d9ebf019db9490397"
+    },
+    {
       "path": ".michelslab/project.yml",
       "role": "config",
       "purpose": "machine-readable configuration",
@@ -365,14 +372,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "45e54feddce137470b349978f64d266bb29da1fa"
+      "blob": "5863d768d8b3ccd405bc3666d105bd08a5011b4b"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "a43827cfb5ed7a4f14bc99f986a965c2eea8820b"
+      "blob": "6d116a998ee0da708de7e9bfd3178c479759a18b"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -380,6 +387,13 @@
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
       "blob": "613dbc4d526d6f66e150b5c8c367d204de94dd7c"
+    },
+    {
+      "path": "docs/PROJECT_PROGRESS.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "e2f045c489909d5a0448210efe29c842fcc60169"
     },
     {
       "path": "docs/audit/2026-12-09-windows-completion-evidence.md",
@@ -428,7 +442,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9fb9ad2c16f52a1da0410871ea2e9d5a3fb2766f"
+      "blob": "dfe630b41deebab4634628a911d1b3c3e019143d"
+    },
+    {
+      "path": "tools/file_governance_audit_proof.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "b8f7844d213a543146f0d1a6cf5f252467692dc0"
     },
     {
       "path": "tools/repository_file_auditor.py",
@@ -449,7 +470,21 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "8443333a1a601fc78d58b6813e1ba1724d30b294"
+      "blob": "4c5e8c2d5ca3fe56a66f88064be88132cb385ee6"
+    },
+    {
+      "path": "tools/test_distribution_progress.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "2c34a7d1c7084907aa995d27141ce4fa1bec6730"
+    },
+    {
+      "path": "tools/test_file_governance_audit_proof.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "ff21c09efd56bb6edcfde526e0326ab94a1aa954"
     },
     {
       "path": "tools/test_publisher_v3230.py",

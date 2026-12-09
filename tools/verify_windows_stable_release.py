@@ -121,7 +121,11 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
     return sha,run,pub
 
 
-def source_gates(sha,run):
+PROCESS_TREE_STEP="Verify synthetic forced process tree termination in Windows PowerShell"
+
+
+def source_gates(sha,run,version=WINDOWS_VERSION):
+    require(version in UPGRADE_PINS,"unapproved Windows gate version")
     src=api(f"repos/{SOURCE}/actions/runs/{run}")
     require(src.get("head_sha")==sha and src.get("head_branch")=="main" and src.get("event")=="push"
             and src.get("name")=="Windows first — exact candidate installer" and src.get("status")=="completed" and src.get("conclusion")=="success",
@@ -131,6 +135,12 @@ def source_gates(sha,run):
         matching=[j for j in jobs if j.get("name")==name]
         require(len(matching)==1 and matching[0].get("conclusion")=="success"
                 and matching[0].get("status")=="completed","missing or unsuccessful native job: "+name)
+        if version=="3.0.238" and name=="installed-windows / native-visual":
+            steps=matching[0].get("steps")
+            require(isinstance(steps,list),"missing Windows PowerShell process tree regression step inventory")
+            step=[s for s in steps if isinstance(s,dict) and s.get("name")==PROCESS_TREE_STEP]
+            require(len(step)==1 and step[0].get("status")=="completed" and step[0].get("conclusion")=="success",
+                    "missing or unsuccessful Windows PowerShell process tree regression step")
     checks=api(f"repos/{SOURCE}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
     for name in GATES:
         require(any(j.get("name")==name and j.get("head_sha")==sha and j.get("head_branch")=="main"
@@ -157,7 +167,7 @@ def verify(directory,publisher_run=None):
     require(files[names[1]]==files[names[2]],"legacy alias differs from portable")
     p=json.loads((directory/"release-provenance.json").read_text())
     sha,run,pub=validate_provenance(p,files,publisher_run,version)
-    source_gates(sha,run)
+    source_gates(sha,run,version)
     publish=api(f"repos/{REPO}/actions/runs/{pub}")
     require(publish.get("name")=="Publish verified Windows-only Michel's Life (destination-owned)"
             and publish.get("event")=="push" and publish.get("head_branch")=="main"

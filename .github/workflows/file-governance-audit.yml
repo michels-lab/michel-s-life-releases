@@ -25,9 +25,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validate synthetic git audit and safety
-        run: python3 tools/test_repository_file_auditor.py
-      - name: Reproduce actual two-writer Git race and denied-push safe behavior
-        run: python3 tools/test_ci_publish_file_steward.py
-      - name: Rescan latest main and publish only four generated reports
-        run: python3 tools/ci_publish_file_steward.py --repo . --max-attempts 6
+      - name: Validate distribution role, progress and exact-snapshot safety
+        run: |
+          python3 tools/test_repository_file_auditor.py
+          python3 tools/test_distribution_progress.py
+          python3 tools/test_file_governance_audit_proof.py
+          python3 tools/test_ci_publish_file_steward.py
+      - name: Audit the exact triggering source HEAD
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 tools/repository_file_auditor.py --repo .
+      - name: Emit scan-completed proof without self-certifying success
+        run: python3 tools/file_governance_audit_proof.py --repo . --require-actions --expected-repository michels-lab/michel-s-life-releases
+      - name: Retain exact proof and summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: file-steward-source-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/file-governance/AUDIT_PROOF.json
+            reports/file-governance/SUMMARY.json
+          if-no-files-found: error
+      - name: Publish only source-bound generated reports
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git add -- reports/file-governance/FILE_GOVERNANCE.json reports/file-governance/FILE_GOVERNANCE.md reports/file-governance/SUMMARY.json reports/file-governance/AUDIT_PROOF.json docs/audits/FILE_GOVERNANCE_LOG.md
+          git commit -m "chore(file-steward): stage source-bound local scan"
+          python3 tools/ci_publish_file_steward.py "$GITHUB_SHA" "$(git rev-parse HEAD)" --expected-repository michels-lab/michel-s-life-releases

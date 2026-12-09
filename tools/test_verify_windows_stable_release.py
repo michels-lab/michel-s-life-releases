@@ -189,12 +189,30 @@ class SplitChannels(unittest.TestCase):
         self.assertNotIn("Build Android test APK",v.GATES)
         self.assertNotIn("Android UI smoke",v.GATES)
 
+    def test_238_requires_exact_successful_process_tree_step(self):
+        sha="a"*40
+        src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
+        checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",conclusion="success") for n in v.GATES]}
+        def jobs(steps):
+            return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else []) for n in v.JOBS]}
+        step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
+        with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):
+            v.source_gates(sha,12,"3.0.238")
+        for steps in (None,[],[dict(step,conclusion="skipped")],[dict(step,conclusion="failure")],
+                      [dict(step,status="in_progress")],[step,step],[dict(step,name="Unrelated test")]):
+            with self.subTest(steps=steps):
+                with patch.object(v,"api",side_effect=[src,jobs(steps)]),self.assertRaisesRegex(ValueError,"process tree regression"):
+                    v.source_gates(sha,12,"3.0.238")
+        for legacy in ("3.0.236","3.0.237"):
+            with patch.object(v,"api",side_effect=[src,jobs([]),checks]):
+                v.source_gates(sha,12,legacy)
+
     def test_publisher_does_not_move_latest_or_rebuild_android(self):
         s=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
         self.assertIn("--draft=false --latest=false",s)
         self.assertNotIn("assemble_windows_update_unified.py",s)
         self.assertNotIn("apksigner",s)
-        self.assertIn("source_gates",s)
+        self.assertIn('source_gates(os.environ["SOURCE_SHA"],int(os.environ["SOURCE_RUN"]),os.environ["VERSION"])',s)
         self.assertIn("android_feed",s)
         verifier=Path(".github/workflows/verify-life-unified-release.yml").read_text()
         self.assertIn("verify_windows_stable_release.py --directory",verifier)

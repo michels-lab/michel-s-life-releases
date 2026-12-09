@@ -1,0 +1,114 @@
+{
+  "schema": "michels-lab-product-progress-v1",
+  "as_of": "2026-12-09",
+  "repository": "michels-lab/michel-s-life-releases",
+  "scope": "Finite distribution acceptance route: official Windows v3.0.237 and preserved paired Android Direct v0.2.24, distinct from application development; exact provenance, independent delivery, owner/device acceptance and HEAD audit.",
+  "state": "measured",
+  "progress_percent": 62,
+  "verified_milestones": 5,
+  "total_milestones": 8,
+  "milestone_status": [
+    {
+      "id": "D01",
+      "acceptance": "Validación de autorización, provenance y artefactos exactos Windows",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283013829"
+      ],
+      "detail": "Publisher job 148230259302: isolated intent, exact source, installed visual/upgrade and package checks."
+    },
+    {
+      "id": "D02",
+      "acceptance": "Publicación estable Windows separada",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237"
+      ],
+      "detail": "2026-12-09T10:38:31Z; 9 public assets; neither draft nor prerelease."
+    },
+    {
+      "id": "D03",
+      "acceptance": "Descarga y verificación independiente del Windows estable",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124"
+      ],
+      "detail": "Job 148231079093: VERIFIED_WINDOWS_STABLE v3.0.237; nine downloaded hashes, exact source/native/upgrade."
+    },
+    {
+      "id": "D04",
+      "acceptance": "Conservación del canal Android Direct pareado",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24",
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124"
+      ],
+      "detail": "13 public assets; latest unchanged confirmed by independent Windows verifier and live API."
+    },
+    {
+      "id": "D05",
+      "acceptance": "Reverificación independiente de la APK pareada, firma y descarga exactas",
+      "status": "pending",
+      "evidence": [],
+      "detail": "Current read verified metadata and Windows/paired-channel preservation, not fresh independent Android binary/signature verification."
+    },
+    {
+      "id": "D06",
+      "acceptance": "Actualización/instalación Windows en equipo real del propietario",
+      "status": "pending",
+      "evidence": [],
+      "detail": "Hosted synthetic upgrade is not physical owner acceptance."
+    },
+    {
+      "id": "D07",
+      "acceptance": "Instalación/actualización Android Direct en dispositivo real",
+      "status": "pending",
+      "evidence": [],
+      "detail": "Android development remains suspended; preserve existing stable and do not dispatch new Android work."
+    },
+    {
+      "id": "D08",
+      "acceptance": "Atestación File Steward de HEAD de distribución verificada externamente",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48366048590",
+        "https://github.com/michels-lab/michel-s-life-releases/blob/17a788fc39a4012b5e83b1e6e97934ee22eea7d4/reports/file-governance/AUDIT_PROOF.json",
+        "https://github.com/michels-lab/michel-s-life-releases/pull/35"
+      ],
+      "detail": "Independent API verification: run 48366048590 attempt 1 SUCCESS, audited c5c8d9c6603b063d13b83c9c38044149747ffe86, observed 17a788fc39a4012b5e83b1e6e97934ee22eea7d4, fingerprint equal, 81 tracked / 77 classified / 4 excluded; exact forward compare only five generated outputs. REPORT_ONLY_DRIFT_VERIFIED at observation, not future HEAD or product acceptance."
+    }
+  ],
+  "current_phase": "Windows stable independently verified; paired Android retained; source-bound File Steward deployed and independently verified at observed report-only drift; physical delivery and fresh paired APK verification pending.",
+  "source_report": "https://github.com/michels-lab/michel-s-life-releases/blob/main/docs/PROJECT_PROGRESS.md",
+  "source_merge_sha": "c5c8d9c6603b063d13b83c9c38044149747ffe86",
+  "latest_public_release": "v3.0.237",
+  "latest_public_release_url": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237",
+  "latest_public_android_release": "v3.0.235-android-v0.2.24",
+  "owner_acceptance": false,
+  "evidence": [
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283013829",
+    "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237",
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124",
+    "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24",
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48366048590",
+    "https://github.com/michels-lab/michel-s-life-releases/blob/17a788fc39a4012b5e83b1e6e97934ee22eea7d4/reports/file-governance/AUDIT_PROOF.json",
+    "https://github.com/michels-lab/michel-s-life-releases/pull/35"
+  ],
+  "pending": [
+    "Current read verified metadata and Windows/paired-channel preservation, not fresh independent Android binary/signature verification.",
+    "Hosted synthetic upgrade is not physical owner acceptance.",
+    "Android development remains suspended; preserve existing stable and do not dispatch new Android work."
+  ],
+  "next_audit": "Verify fresh post-receipt File Steward status separately from verified deployment milestone; preserve #34. Recheck the existing Android stable without new Android development only when authorized/required; physical owner acceptance pending.",
+  "note": "Independent distribution route; not the application's 53% (8/15). No new release, Android development, physical acceptance or paid service.",
+  "file_steward_receipt": {
+    "run_id": 48366048590,
+    "run_attempt": 1,
+    "job_id": 148525184352,
+    "audited_sha": "c5c8d9c6603b063d13b83c9c38044149747ffe86",
+    "observed_sha": "17a788fc39a4012b5e83b1e6e97934ee22eea7d4",
+    "fingerprint": "9a7c0cf019d0909ba5ad2cc7d34314f28ad58744cb5ed06fb075a9c0e38238d5",
+    "verdict": "REPORT_ONLY_DRIFT_VERIFIED",
+    "scope": "historical verified observation"
+  }
+}
