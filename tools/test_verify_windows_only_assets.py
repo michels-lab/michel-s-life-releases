@@ -427,6 +427,13 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
         self.assertFalse(self.f.dist.exists())
+    def test_previous_manifest_without_device_language_recovery_rejected(self):
+        old={"native-device-language-explicit-choice-persisted","native-device-language-localstorage-clean-recovery","native-device-language-full-profile-restart"}
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
+        self.f.manifest["recovery_restart"]["checks"]=list(RESTART_CHECKS[:-1])
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
     def test_prior_audio_manifest_without_archive_selection_rejected(self):
         old={"native-device-audio-archive-confirm-cancel-restore","native-device-audio-archive-reuses-generations-and-keeps-schedules"}
         self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
