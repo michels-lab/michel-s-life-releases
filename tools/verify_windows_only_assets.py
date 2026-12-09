@@ -30,7 +30,8 @@ OWNER_POLISH_CHECKS = {"visible-focus-music-transport-with-advanced-closed",
                        "native-floating-focus-text-fit-and-music-control"}
 RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
                    "native-webview-storage-clean-freezes-recovery",
-                   "native-recovery-canonical-restore-and-reload"}
+                   "native-recovery-canonical-restore-and-reload",
+                   "native-device-alarm-recovery-disabled-and-reloaded"}
 NEXT_EVIDENCE_DIGESTS = ("native_mini_capture_sha256","native_focus_completion_capture_sha256","cold_startup_frame_sha256",
                         "prior_startup_frame_sha256","upgraded_startup_frame_sha256")
 
