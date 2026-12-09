@@ -37,9 +37,13 @@ RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
                    "native-recovery-confirmed-resume-rotates-and-reloads",
                    "native-save-hint-checkpoint-without-periodic-flush",
                    "native-full-profile-restart-preserves-generations",
-                   "native-full-profile-restart-restores-and-reloads"}
+                   "native-full-profile-restart-restores-and-reloads",
+                   "native-device-audio-import-and-legacy-migration",
+                   "native-device-audio-idb-clean-recovery",
+                   "native-device-audio-full-profile-restart"}
 RESTART_CHECKS = ("native-full-profile-restart-preserves-generations",
-                  "native-full-profile-restart-restores-and-reloads")
+                  "native-full-profile-restart-restores-and-reloads",
+                  "native-device-audio-full-profile-restart")
 
 def verify_recovery_restart(proof, first_pid=None):
     require(isinstance(proof,dict) and set(proof)=={"first_pid","second_pid","profile_removed_before_restart","profile_recreated","checks"},

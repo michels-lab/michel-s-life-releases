@@ -427,6 +427,13 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
         self.assertFalse(self.f.dist.exists())
+    def test_prior_recovery_manifest_without_audio_evidence_rejected(self):
+        old={"native-device-audio-import-and-legacy-migration","native-device-audio-idb-clean-recovery","native-device-audio-full-profile-restart"}
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
+        self.f.manifest["recovery_restart"]["checks"]=list(RESTART_CHECKS[:-1])
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
     def test_prior_recovery_manifest_without_restart_rejected(self):
         proof=self.f.manifest.pop("recovery_restart")
         self.f.write_manifest()
@@ -441,7 +448,7 @@ class RecoveryWindowsTests(unittest.TestCase):
     def test_restart_requires_full_cleanup_and_exact_checks(self):
         proof=dict(self.f.manifest["recovery_restart"])
         for changes in ({"profile_removed_before_restart":False},{"profile_recreated":False},
-                        {"checks":[RESTART_CHECKS[0],RESTART_CHECKS[0]]},{"checks":[RESTART_CHECKS[0]]}):
+                        {"checks":[RESTART_CHECKS[0],RESTART_CHECKS[0]]},{"checks":[RESTART_CHECKS[0]]},{"checks":list(RESTART_CHECKS[:-1])}):
             with self.subTest(changes=changes):
                 self.f.manifest["recovery_restart"]={**proof,**changes};self.f.write_manifest()
                 with self.assertRaisesRegex(ValueError,"restart proof incomplete"):self.run_recovery()
