@@ -65,6 +65,72 @@ class SplitChannels(unittest.TestCase):
         p.pop("native_focus_completion_capture_sha256")
         with self.assertRaisesRegex(ValueError,"native_focus_completion_capture_sha256"):v.validate_provenance(p,files,34,version)
         with self.assertRaisesRegex(ValueError,"unapproved Windows version"):v.model(w,"3.0.999")
+    def test_recovery_version_requires_native_brand_and_exact_checkpoints(self):
+        version="3.0.238";tag="v"+version
+        names=[f"MichelsLife-{kind}v{version}.exe" for kind in ("Setup-","Portable-","")]
+        w=release(tag,[*names,*(n+".sha256" for n in names),"AppBundle.zip","michels_life_icon.ico","release-provenance.json"])
+        files=v.model(w,version)
+        self.assertEqual(v.select_windows([windows(),w,android()],True),(tag,names[0]))
+        _,old,old_hash=v.UPGRADE_PINS[version]
+        p=dict(schema=1,platform="windows",source_repo=v.SOURCE,windows_version=version,
+            preserve_android_latest=v.OLD_TAG,upgrade_from_public_tag=old,upgrade_from_public_setup_sha256=old_hash,
+            source_sha="b"*40,source_run=12,publisher_run=34,installed_executable_sha256=files[names[1]],
+            native_visual_manifest_sha256="c"*64,installed_upgrade_manifest_sha256="d"*64,native_display_preflight_sha256="e"*64,
+            assets_sha256={n:h for n,h in files.items() if n!="release-provenance.json"})
+        p.update({key:"f"*64 for key in v.NEXT_EVIDENCE_DIGESTS})
+        with self.assertRaisesRegex(ValueError,"startup brand"):v.validate_provenance(p,files,34,version)
+        p["native_startup_brand_capture_sha256"]="a"*64
+        with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
+        with self.assertRaisesRegex(ValueError,"restart provenance missing"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
+            profile_recreated=True,checks=["native-full-profile-restart-preserves-generations","native-full-profile-restart-restores-and-reloads","native-device-audio-full-profile-restart","native-device-language-full-profile-restart","native-interrupted-write-recovery-after-forced-process-stop"])
+        with self.assertRaisesRegex(ValueError,"interruption provenance missing"):v.validate_provenance(p,files,34,version)
+        p["native_interruption"]=dict(pid=10,forced_termination=True,exit_code=-1,stage_verified_before_stop=True)
+        for changes in ({"pid":11},{"forced_termination":False},{"exit_code":0},{"stage_verified_before_stop":False}):
+            original=dict(p["native_interruption"])
+            p["native_interruption"].update(changes)
+            with self.assertRaisesRegex(ValueError,"interruption process proof"):v.validate_provenance(p,files,34,version)
+            p["native_interruption"]=original
+        self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        p["native_recovery_restart"]["second_pid"]=10
+        with self.assertRaisesRegex(ValueError,"restart process identity"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_restart"]["second_pid"]=11
+        for required in ("native-device-alarm-archive-recovery-idempotent",
+                         "native-recovery-stale-confirmation-rejected",
+                         "native-recovery-confirmed-resume-rotates-and-reloads",
+                         "native-save-hint-checkpoint-without-periodic-flush",
+                         "native-full-profile-restart-preserves-generations",
+                         "native-full-profile-restart-restores-and-reloads",
+                         "native-device-audio-import-and-legacy-migration",
+                         "native-device-audio-idb-clean-recovery",
+                         "native-device-audio-full-profile-restart",
+                         "native-recovery-exact-content-selection-and-export",
+                         "native-device-alarm-external-roundtrip-disabled-idempotent",
+                         "native-device-alarm-schedule-dialog-compact-cancel-export-import",
+                         "native-recovery-verified-staging-before-interruption",
+                         "native-interrupted-write-recovery-after-forced-process-stop",
+                         "native-recovery-close-checkpoint-verifies-both-stores",
+                         "native-device-audio-same-metadata-conflicts-preserved",
+                         "native-device-focus-damaged-neighbor-isolated",
+                         "native-device-focus-export-dialog-cancel-save-verified",
+                         "native-device-alarm-export-dialog-cancel-save-verified",
+                         "native-device-audio-archive-cancel-keeps-selected",
+                         "native-device-audio-archive-first-restore-verified",
+                         "native-device-audio-archive-confirm-cancel-restore",
+                         "native-device-audio-archive-reuses-generations-and-keeps-schedules",
+                         "native-device-language-explicit-choice-persisted",
+                         "native-device-language-localstorage-clean-recovery",
+                         "native-device-language-full-profile-restart"):
+            with self.subTest(required=required):
+                self.assertIn(required,v.RECOVERY_CHECKS)
+                p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS-{required})
+                with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
+        p["native_recovery_checks"].append(p["native_recovery_checks"][0])
+        with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
+        v.android_feed(android())
+
     def test_moving_latest_to_windows_rejected(self):
         with self.assertRaisesRegex(ValueError,"Android latest"):v.android_feed(windows())
 
@@ -123,12 +189,30 @@ class SplitChannels(unittest.TestCase):
         self.assertNotIn("Build Android test APK",v.GATES)
         self.assertNotIn("Android UI smoke",v.GATES)
 
+    def test_238_requires_exact_successful_process_tree_step(self):
+        sha="a"*40
+        src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
+        checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",conclusion="success") for n in v.GATES]}
+        def jobs(steps):
+            return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else []) for n in v.JOBS]}
+        step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
+        with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):
+            v.source_gates(sha,12,"3.0.238")
+        for steps in (None,[],[dict(step,conclusion="skipped")],[dict(step,conclusion="failure")],
+                      [dict(step,status="in_progress")],[step,step],[dict(step,name="Unrelated test")]):
+            with self.subTest(steps=steps):
+                with patch.object(v,"api",side_effect=[src,jobs(steps)]),self.assertRaisesRegex(ValueError,"process tree regression"):
+                    v.source_gates(sha,12,"3.0.238")
+        for legacy in ("3.0.236","3.0.237"):
+            with patch.object(v,"api",side_effect=[src,jobs([]),checks]):
+                v.source_gates(sha,12,legacy)
+
     def test_publisher_does_not_move_latest_or_rebuild_android(self):
         s=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
         self.assertIn("--draft=false --latest=false",s)
         self.assertNotIn("assemble_windows_update_unified.py",s)
         self.assertNotIn("apksigner",s)
-        self.assertIn("source_gates",s)
+        self.assertIn('source_gates(os.environ["SOURCE_SHA"],int(os.environ["SOURCE_RUN"]),os.environ["VERSION"])',s)
         self.assertIn("android_feed",s)
         verifier=Path(".github/workflows/verify-life-unified-release.yml").read_text()
         self.assertIn("verify_windows_stable_release.py --directory",verifier)

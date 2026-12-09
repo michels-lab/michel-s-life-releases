@@ -6,7 +6,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
-from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS
+from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS, RESTART_CHECKS
 
 SHA = "a" * 40
 VERSION = "3.0.236"
@@ -367,6 +367,166 @@ class NextWindowsTests(unittest.TestCase):
     def test_migration_sample_hash_rejected(self):
         self.f.migration["candidate_startup_frame_sha256"]="b"*64;self.f.write_migration()
         with self.assertRaisesRegex(ValueError,"manifest digest mismatch"):self.run_next()
+
+class RecoveryWindowsTests(unittest.TestCase):
+    def setUp(self):
+        self.base=NextWindowsTests("test_next_exact_and_previous_still_supported")
+        self.base.setUp()
+        self.addCleanup(self.base.doCleanups)
+        self.f=self.base.f
+        f=self.f
+        for kind in ("Setup-","Portable-",""):
+            old=f"MichelsLife-{kind}v3.0.237.exe";new=f"MichelsLife-{kind}v3.0.238.exe"
+            (f.windows/old).rename(f.windows/new)
+            (f.windows/(old+".sha256")).unlink()
+            (f.windows/(new+".sha256")).write_text(f"{sha(f.windows/new)}  {new}\n")
+        f.manifest["checks"]+=sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS)
+        f.manifest["recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
+                                           profile_recreated=True,checks=list(RESTART_CHECKS))
+        f.manifest["interruption"]=dict(pid=10,forced_termination=True,exit_code=-1,stage_verified_before_stop=True)
+        f.manifest["startup_metrics"]["officialBrandPainted"]=True
+        from PIL import Image, ImageDraw
+        im=Image.new("RGB",(640,480),(16,23,40))
+        draw=ImageDraw.Draw(im)
+        for i in range(32):
+            draw.rectangle((170+i*9,160,176+i*9,330),fill=(130+i,180,230))
+        brand=f.visual/"windows-startup-brand.png";im.save(brand,compress_level=0)
+        f.manifest["startup_brand_capture"]=dict(path=brand.name,capture_method="native-composited-screen",width=640,height=480,sha256=sha(brand))
+        f.write_manifest()
+        f.migration.update(from_version="3.0.237",prior_release_tag="v3.0.237",to_version="3.0.238",
+                           prior_setup_sha256=UPGRADE_PINS["3.0.238"][2])
+        self.base.sample(self.base.prior,PRIOR_EXE_PINS["3.0.238"])
+        f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)
+        f.write_migration()
+    def run_recovery(self):
+        f=self.f;verify(f.windows,f.visual,f.upgrade,f.dist,"3.0.238",SHA,123,ANDROID)
+    def test_exact_recovery_candidate(self):
+        self.run_recovery()
+        p=json.loads((self.f.dist/"release-provenance.json").read_text())
+        self.assertEqual(p["upgrade_from_public_tag"],"v3.0.237")
+        self.assertEqual(p["native_recovery_checks"],sorted(RECOVERY_CHECKS))
+        self.assertEqual(p["native_recovery_restart"],self.f.manifest["recovery_restart"])
+        self.assertEqual(p["native_interruption"],self.f.manifest["interruption"])
+        self.assertEqual(p["native_startup_brand_capture_sha256"],self.f.manifest["startup_brand_capture"]["sha256"])
+        self.assertEqual(len(list(self.f.dist.iterdir())),9)
+    def test_each_new_checkpoint_is_required(self):
+        checks=list(self.f.manifest["checks"])
+        for check in sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS):
+            with self.subTest(check=check):
+                self.f.manifest["checks"]=[c for c in checks if c!=check]
+                self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+    def test_previous_manifest_cannot_certify_current_recovery(self):
+        # Hard-code the earlier evidence schema, independently of RECOVERY_CHECKS:
+        # an old successful native run is not proof of archived/confirmed resume.
+        previous_recovery={"native-recovery-two-verified-generations",
+                           "native-webview-storage-clean-freezes-recovery",
+                           "native-recovery-canonical-restore-and-reload",
+                           "native-device-alarm-recovery-disabled-and-reloaded"}
+        self.f.manifest["checks"]=[c for c in self.f.manifest["checks"]
+                                    if c not in RECOVERY_CHECKS or c in previous_recovery]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
+    def test_previous_manifest_without_device_language_recovery_rejected(self):
+        old={"native-device-language-explicit-choice-persisted","native-device-language-localstorage-clean-recovery","native-device-language-full-profile-restart"}
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
+        self.f.manifest["recovery_restart"]["checks"]=list(RESTART_CHECKS[:-1])
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
+    def test_missing_exact_board_export_or_alarm_external_roundtrip_rejected(self):
+        original=list(self.f.manifest["checks"])
+        for required in ("native-recovery-exact-content-selection-and-export","native-device-alarm-external-roundtrip-disabled-idempotent","native-device-alarm-schedule-dialog-compact-cancel-export-import"):
+            with self.subTest(required=required):
+                self.f.manifest["checks"]=[x for x in original if x != required]
+                self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+        self.f.manifest["checks"]=original
+    def test_prior_audio_manifest_without_integrity_isolation_and_export_rejected(self):
+        old={"native-device-audio-same-metadata-conflicts-preserved","native-device-focus-damaged-neighbor-isolated","native-device-focus-export-dialog-cancel-save-verified","native-device-alarm-export-dialog-cancel-save-verified"}
+        original=list(self.f.manifest["checks"])
+        for required in old:
+            with self.subTest(required=required):
+                self.f.manifest["checks"]=[x for x in original if x != required]
+                self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+        self.f.manifest["checks"]=original
+    def test_aggregate_archive_pass_without_step_evidence_rejected(self):
+        old={"native-device-audio-archive-cancel-keeps-selected","native-device-audio-archive-first-restore-verified"}
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
+    def test_prior_audio_manifest_without_archive_selection_rejected(self):
+        old={"native-device-audio-archive-confirm-cancel-restore","native-device-audio-archive-reuses-generations-and-keeps-schedules"}
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
+    def test_prior_recovery_manifest_without_audio_evidence_rejected(self):
+        old={"native-device-audio-import-and-legacy-migration","native-device-audio-idb-clean-recovery","native-device-audio-full-profile-restart"}
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in old]
+        self.f.manifest["recovery_restart"]["checks"]=list(RESTART_CHECKS[:-1])
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
+    def test_prior_recovery_manifest_without_restart_rejected(self):
+        proof=self.f.manifest.pop("recovery_restart")
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"restart provenance missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
+    def test_interruption_requires_exact_forced_process_and_stage(self):
+        proof=dict(self.f.manifest["interruption"])
+        for changes in (None,{"pid":11},{"pid":True},{"forced_termination":False},{"exit_code":0},{"exit_code":True},{"stage_verified_before_stop":False}):
+            with self.subTest(changes=changes):
+                if changes is None:self.f.manifest.pop("interruption",None)
+                else:self.f.manifest["interruption"]={**proof,**changes}
+                self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"native interruption"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+        self.f.manifest["interruption"]=proof
+    def test_restart_requires_distinct_capture_bound_processes(self):
+        proof=dict(self.f.manifest["recovery_restart"])
+        for changes in ({"second_pid":10},{"first_pid":999},{"first_pid":True},{"second_pid":0}):
+            with self.subTest(changes=changes):
+                self.f.manifest["recovery_restart"]={**proof,**changes};self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"restart process identity"):self.run_recovery()
+    def test_restart_requires_full_cleanup_and_exact_checks(self):
+        proof=dict(self.f.manifest["recovery_restart"])
+        for changes in ({"profile_removed_before_restart":False},{"profile_recreated":False},
+                        {"checks":[RESTART_CHECKS[0],RESTART_CHECKS[0]]},{"checks":[RESTART_CHECKS[0]]},{"checks":list(RESTART_CHECKS[:-1])}):
+            with self.subTest(changes=changes):
+                self.f.manifest["recovery_restart"]={**proof,**changes};self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"restart proof incomplete"):self.run_recovery()
+    def test_brand_lifecycle_required(self):
+        self.f.manifest["startup_metrics"]["officialBrandPainted"]=False
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"official startup brand"):self.run_recovery()
+    def test_wrong_brand_hash_rejected(self):
+        self.f.manifest["startup_brand_capture"]["sha256"]="b"*64
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"startup brand capture digest"):self.run_recovery()
+    def test_browser_brand_rejected(self):
+        self.f.manifest["startup_brand_capture"]["capture_method"]="headless-browser"
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"native startup brand capture"):self.run_recovery()
+    def test_brand_duplicate_home_capture_rejected(self):
+        from shutil import copyfile
+        f=self.f
+        capture=f.manifest["captures"][0]
+        copyfile(f.visual/capture["path"],f.visual/"windows-startup-brand.png")
+        f.manifest["startup_brand_capture"].update(width=capture["width"],height=capture["height"],sha256=capture["sha256"])
+        f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"startup brand capture"):self.run_recovery()
+    def test_wrong_predecessor_executable_rejected(self):
+        self.base.sample(self.base.prior,PRIOR_EXE_PINS["3.0.237"])
+        self.f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)
+        self.f.write_migration()
+        with self.assertRaisesRegex(ValueError,"executable"):self.run_recovery()
 
 if __name__=="__main__":
     unittest.main()
