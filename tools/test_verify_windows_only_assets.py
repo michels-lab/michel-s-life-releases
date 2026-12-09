@@ -436,7 +436,7 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.assertFalse(self.f.dist.exists())
     def test_missing_exact_board_export_or_alarm_external_roundtrip_rejected(self):
         original=list(self.f.manifest["checks"])
-        for required in ("native-recovery-exact-content-selection-and-export","native-device-alarm-external-roundtrip-disabled-idempotent"):
+        for required in ("native-recovery-exact-content-selection-and-export","native-device-alarm-external-roundtrip-disabled-idempotent","native-device-alarm-schedule-dialog-compact-cancel-export-import"):
             with self.subTest(required=required):
                 self.f.manifest["checks"]=[x for x in original if x != required]
                 self.f.write_manifest()
