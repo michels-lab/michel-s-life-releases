@@ -1,0 +1,98 @@
+{
+  "schema": "michels-lab-product-progress-v1",
+  "as_of": "2026-12-09",
+  "repository": "michels-lab/michel-s-life-releases",
+  "scope": "Finite distribution acceptance route: official Windows v3.0.237 and preserved paired Android Direct v0.2.24, distinct from application development; exact provenance, independent delivery, owner/device acceptance and HEAD audit.",
+  "state": "measured",
+  "progress_percent": 50,
+  "verified_milestones": 4,
+  "total_milestones": 8,
+  "milestone_status": [
+    {
+      "id": "D01",
+      "acceptance": "Validación de autorización, provenance y artefactos exactos Windows",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283013829"
+      ],
+      "detail": "Publisher job 148230259302: isolated intent, exact source, installed visual/upgrade and package checks."
+    },
+    {
+      "id": "D02",
+      "acceptance": "Publicación estable Windows separada",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237"
+      ],
+      "detail": "2026-12-09T10:38:31Z; 9 public assets; neither draft nor prerelease."
+    },
+    {
+      "id": "D03",
+      "acceptance": "Descarga y verificación independiente del Windows estable",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124"
+      ],
+      "detail": "Job 148231079093: VERIFIED_WINDOWS_STABLE v3.0.237; nine downloaded hashes, exact source/native/upgrade."
+    },
+    {
+      "id": "D04",
+      "acceptance": "Conservación del canal Android Direct pareado",
+      "status": "verified",
+      "evidence": [
+        "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24",
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124"
+      ],
+      "detail": "13 public assets; latest unchanged confirmed by independent Windows verifier and live API."
+    },
+    {
+      "id": "D05",
+      "acceptance": "Reverificación independiente de la APK pareada, firma y descarga exactas",
+      "status": "pending",
+      "evidence": [],
+      "detail": "Current read verified metadata and Windows/paired-channel preservation, not fresh independent Android binary/signature verification."
+    },
+    {
+      "id": "D06",
+      "acceptance": "Actualización/instalación Windows en equipo real del propietario",
+      "status": "pending",
+      "evidence": [],
+      "detail": "Hosted synthetic upgrade is not physical owner acceptance."
+    },
+    {
+      "id": "D07",
+      "acceptance": "Instalación/actualización Android Direct en dispositivo real",
+      "status": "pending",
+      "evidence": [],
+      "detail": "Android development remains suspended; preserve existing stable and do not dispatch new Android work."
+    },
+    {
+      "id": "D08",
+      "acceptance": "Atestación File Steward de HEAD de distribución verificada externamente",
+      "status": "pending",
+      "evidence": [],
+      "detail": "Existing reports do not contain AUDIT_PROOF.json; candidate producer does not certify its own success."
+    }
+  ],
+  "current_phase": "Stable Windows published and independently verified; Android channel preserved; distribution HEAD proof and physical acceptance pending.",
+  "source_report": "https://github.com/michels-lab/michel-s-life-releases/blob/main/docs/PROJECT_PROGRESS.md",
+  "source_merge_sha": "2813ad3150a9b89921a4a5587b591fea4e61853d",
+  "latest_public_release": "v3.0.237",
+  "latest_public_release_url": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237",
+  "latest_public_android_release": "v3.0.235-android-v0.2.24",
+  "owner_acceptance": false,
+  "evidence": [
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283013829",
+    "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237",
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124",
+    "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24"
+  ],
+  "pending": [
+    "Current read verified metadata and Windows/paired-channel preservation, not fresh independent Android binary/signature verification.",
+    "Hosted synthetic upgrade is not physical owner acceptance.",
+    "Android development remains suspended; preserve existing stable and do not dispatch new Android work.",
+    "Existing reports do not contain AUDIT_PROOF.json; candidate producer does not certify its own success."
+  ],
+  "next_audit": "After exact PR CI, verify post-merge File Steward proof via master; no release intent. Keep #34 separate.",
+  "note": "Independent distribution route; not the application's 53% (8/15). No new release, Android development, physical acceptance or paid service."
+}
