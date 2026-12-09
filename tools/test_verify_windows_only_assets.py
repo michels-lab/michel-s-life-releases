@@ -412,6 +412,18 @@ class RecoveryWindowsTests(unittest.TestCase):
                 self.f.write_manifest()
                 with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
                 self.assertFalse(self.f.dist.exists())
+    def test_previous_manifest_cannot_certify_current_recovery(self):
+        # Hard-code the earlier evidence schema, independently of RECOVERY_CHECKS:
+        # an old successful native run is not proof of archived/confirmed resume.
+        previous_recovery={"native-recovery-two-verified-generations",
+                           "native-webview-storage-clean-freezes-recovery",
+                           "native-recovery-canonical-restore-and-reload",
+                           "native-device-alarm-recovery-disabled-and-reloaded"}
+        self.f.manifest["checks"]=[c for c in self.f.manifest["checks"]
+                                    if c not in RECOVERY_CHECKS or c in previous_recovery]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
     def test_brand_lifecycle_required(self):
         self.f.manifest["startup_metrics"]["officialBrandPainted"]=False
         self.f.write_manifest()

@@ -83,6 +83,14 @@ class SplitChannels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
         p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
         self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        for required in ("native-device-alarm-archive-recovery-idempotent",
+                         "native-recovery-stale-confirmation-rejected",
+                         "native-recovery-confirmed-resume-rotates-and-reloads"):
+            with self.subTest(required=required):
+                self.assertIn(required,v.RECOVERY_CHECKS)
+                p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS-{required})
+                with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
         p["native_recovery_checks"].append(p["native_recovery_checks"][0])
         with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
         v.android_feed(android())
