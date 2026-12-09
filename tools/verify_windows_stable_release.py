@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,verify_recovery_restart
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,verify_recovery_restart,verify_interruption
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -116,7 +116,8 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
     if version=="3.0.238":
         require(HEX64.fullmatch(str(p.get("native_startup_brand_capture_sha256",""))),"startup brand evidence digest missing")
         require(p.get("native_recovery_checks")==sorted(RECOVERY_CHECKS),"native recovery checkpoints missing or invalid")
-        verify_recovery_restart(p.get("native_recovery_restart"))
+        restart=verify_recovery_restart(p.get("native_recovery_restart"))
+        verify_interruption(p.get("native_interruption"),restart["first_pid"])
     return sha,run,pub
 
 

@@ -383,6 +383,7 @@ class RecoveryWindowsTests(unittest.TestCase):
         f.manifest["checks"]+=sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS)
         f.manifest["recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
                                            profile_recreated=True,checks=list(RESTART_CHECKS))
+        f.manifest["interruption"]=dict(pid=10,forced_termination=True,exit_code=-1,stage_verified_before_stop=True)
         f.manifest["startup_metrics"]["officialBrandPainted"]=True
         from PIL import Image, ImageDraw
         im=Image.new("RGB",(640,480),(16,23,40))
@@ -405,6 +406,7 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.assertEqual(p["upgrade_from_public_tag"],"v3.0.237")
         self.assertEqual(p["native_recovery_checks"],sorted(RECOVERY_CHECKS))
         self.assertEqual(p["native_recovery_restart"],self.f.manifest["recovery_restart"])
+        self.assertEqual(p["native_interruption"],self.f.manifest["interruption"])
         self.assertEqual(p["native_startup_brand_capture_sha256"],self.f.manifest["startup_brand_capture"]["sha256"])
         self.assertEqual(len(list(self.f.dist.iterdir())),9)
     def test_each_new_checkpoint_is_required(self):
@@ -477,6 +479,16 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.write_manifest()
         with self.assertRaisesRegex(ValueError,"restart provenance missing"):self.run_recovery()
         self.assertFalse(self.f.dist.exists())
+    def test_interruption_requires_exact_forced_process_and_stage(self):
+        proof=dict(self.f.manifest["interruption"])
+        for changes in (None,{"pid":11},{"pid":True},{"forced_termination":False},{"exit_code":0},{"exit_code":True},{"stage_verified_before_stop":False}):
+            with self.subTest(changes=changes):
+                if changes is None:self.f.manifest.pop("interruption",None)
+                else:self.f.manifest["interruption"]={**proof,**changes}
+                self.f.write_manifest()
+                with self.assertRaisesRegex(ValueError,"native interruption"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+        self.f.manifest["interruption"]=proof
     def test_restart_requires_distinct_capture_bound_processes(self):
         proof=dict(self.f.manifest["recovery_restart"])
         for changes in ({"second_pid":10},{"first_pid":999},{"first_pid":True},{"second_pid":0}):

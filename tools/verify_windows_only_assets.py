@@ -29,6 +29,9 @@ COMPLETION_CHECKS = {"native-focus-completion-visible-while-hidden",
 OWNER_POLISH_CHECKS = {"visible-focus-music-transport-with-advanced-closed",
                        "native-floating-focus-text-fit-and-music-control"}
 RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
+                   "native-recovery-verified-staging-before-interruption",
+                   "native-interrupted-write-recovery-after-forced-process-stop",
+                   "native-recovery-close-checkpoint-verifies-both-stores",
                    "native-recovery-exact-content-selection-and-export",
                    "native-device-alarm-external-roundtrip-disabled-idempotent",
                    "native-device-alarm-schedule-dialog-compact-cancel-export-import",
@@ -58,7 +61,8 @@ RECOVERY_CHECKS = {"native-recovery-two-verified-generations",
 RESTART_CHECKS = ("native-full-profile-restart-preserves-generations",
                   "native-full-profile-restart-restores-and-reloads",
                   "native-device-audio-full-profile-restart",
-                  "native-device-language-full-profile-restart")
+                  "native-device-language-full-profile-restart",
+                  "native-interrupted-write-recovery-after-forced-process-stop")
 
 def verify_recovery_restart(proof, first_pid=None):
     require(isinstance(proof,dict) and set(proof)=={"first_pid","second_pid","profile_removed_before_restart","profile_recreated","checks"},
@@ -68,6 +72,15 @@ def verify_recovery_restart(proof, first_pid=None):
             (first_pid is None or first==first_pid),"native recovery restart process identity invalid")
     require(proof["profile_removed_before_restart"] is True and proof["profile_recreated"] is True and
             proof["checks"]==list(RESTART_CHECKS),"native recovery restart proof incomplete")
+    return proof
+
+def verify_interruption(proof, first_pid):
+    require(isinstance(proof,dict) and set(proof)=={"pid","forced_termination","exit_code","stage_verified_before_stop"},
+            "native interruption provenance missing")
+    require(type(proof["pid"]) is int and proof["pid"]==first_pid and proof["pid"]>0 and
+            proof["forced_termination"] is True and proof["stage_verified_before_stop"] is True and
+            type(proof["exit_code"]) is int and proof["exit_code"]!=0,
+            "native interruption process proof invalid")
     return proof
 
 NEXT_EVIDENCE_DIGESTS = ("native_mini_capture_sha256","native_focus_completion_capture_sha256","cold_startup_frame_sha256",
@@ -360,6 +373,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         extra["native_recovery_checks"]=sorted(RECOVERY_CHECKS)
         extra["native_recovery_restart"]=verify_recovery_restart(manifest.get("recovery_restart"),next(iter(processes))[0])
+        extra["native_interruption"]=verify_interruption(manifest.get("interruption"),extra["native_recovery_restart"]["first_pid"])
     if version in ("3.0.237","3.0.238"):
         extra["native_mini_capture_sha256"]=verify_mini_and_startup(visual,manifest)
         extra["native_focus_completion_capture_sha256"]=verify_focus_completion(visual,manifest)

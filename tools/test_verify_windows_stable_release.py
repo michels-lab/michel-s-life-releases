@@ -84,7 +84,14 @@ class SplitChannels(unittest.TestCase):
         p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
         with self.assertRaisesRegex(ValueError,"restart provenance missing"):v.validate_provenance(p,files,34,version)
         p["native_recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
-            profile_recreated=True,checks=["native-full-profile-restart-preserves-generations","native-full-profile-restart-restores-and-reloads","native-device-audio-full-profile-restart","native-device-language-full-profile-restart"])
+            profile_recreated=True,checks=["native-full-profile-restart-preserves-generations","native-full-profile-restart-restores-and-reloads","native-device-audio-full-profile-restart","native-device-language-full-profile-restart","native-interrupted-write-recovery-after-forced-process-stop"])
+        with self.assertRaisesRegex(ValueError,"interruption provenance missing"):v.validate_provenance(p,files,34,version)
+        p["native_interruption"]=dict(pid=10,forced_termination=True,exit_code=-1,stage_verified_before_stop=True)
+        for changes in ({"pid":11},{"forced_termination":False},{"exit_code":0},{"stage_verified_before_stop":False}):
+            original=dict(p["native_interruption"])
+            p["native_interruption"].update(changes)
+            with self.assertRaisesRegex(ValueError,"interruption process proof"):v.validate_provenance(p,files,34,version)
+            p["native_interruption"]=original
         self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
         p["native_recovery_restart"]["second_pid"]=10
         with self.assertRaisesRegex(ValueError,"restart process identity"):v.validate_provenance(p,files,34,version)
@@ -101,6 +108,9 @@ class SplitChannels(unittest.TestCase):
                          "native-recovery-exact-content-selection-and-export",
                          "native-device-alarm-external-roundtrip-disabled-idempotent",
                          "native-device-alarm-schedule-dialog-compact-cancel-export-import",
+                         "native-recovery-verified-staging-before-interruption",
+                         "native-interrupted-write-recovery-after-forced-process-stop",
+                         "native-recovery-close-checkpoint-verifies-both-stores",
                          "native-device-audio-same-metadata-conflicts-preserved",
                          "native-device-focus-damaged-neighbor-isolated",
                          "native-device-focus-export-dialog-cancel-save-verified",
