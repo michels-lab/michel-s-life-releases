@@ -5,6 +5,11 @@ on:
       - 'tools/repository_file_auditor.py'
       - 'tools/test_repository_file_auditor.py'
       - 'tools/ci_publish_file_steward.py'
+      - 'tools/file_governance_audit_proof.py'
+      - 'tools/test_file_governance_audit_proof.py'
+      - 'tools/test_distribution_progress.py'
+      - '.michelslab/project-progress.json'
+      - 'docs/PROJECT_PROGRESS.md'
       - 'tools/test_ci_publish_file_steward.py'
       - '.github/workflows/file-governance-audit.yml'
       - '.michelslab/file-audit-policy.json'
@@ -26,7 +31,10 @@ jobs:
           python-version: '3.12'
       - name: Test genuine app/release roles and reject foreign scientific cases
         run: python3 tools/test_repository_file_auditor.py
-      - name: Real git two-clone race and denied-push safety (no remote credentials)
-        run: python3 tools/test_ci_publish_file_steward.py
+      - name: Verify exact source proof, scoped publisher, and distribution receipt
+        run: |
+          python3 tools/test_file_governance_audit_proof.py
+          python3 tools/test_ci_publish_file_steward.py
+          python3 tools/test_distribution_progress.py
       - name: Audit tracked files without changing reports or the repository
         run: python3 tools/repository_file_auditor.py --repo . --no-write
