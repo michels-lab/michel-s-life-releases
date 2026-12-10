@@ -26,6 +26,7 @@ PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a
 MINI_CHECKS = {"native-floating-focus-pause-resume-dismiss-restore-hide",
                "native-floating-focus-close-keeps-app-and-session"}
 MINI_COMMAND_CHECK = "native-mini-distinct-transport-and-stale-command-rejected"
+PALETTE_TEMPORAL_CHECK = "native-language-navigation-palette-stable"
 COMPLETION_CHECKS = {"native-focus-completion-visible-while-hidden",
                      "native-focus-completion-single-event-and-break-distinction"}
 OWNER_POLISH_CHECKS = {"visible-focus-music-transport-with-advanced-closed",
@@ -274,6 +275,30 @@ def verify_startup_brand(visual, manifest):
         require(other.get("sha256")!=actual,"startup brand capture duplicates another surface")
     return actual
 
+def validate_palette_temporal_metrics(m):
+    fields={"path","sha256","frames","brand_frames","heading_frames","bad_frames","elapsed_ms","max_gap_ms"}
+    require(isinstance(m,dict) and set(m)==fields and m["path"]=="palette-temporal.json"
+            and SHA.fullmatch(str(m["sha256"])), "palette temporal evidence missing or malformed")
+    require(all(type(m[k]) is int for k in fields-{"path","sha256"})
+            and m["frames"]>=50 and 30<=m["brand_frames"]<=m["frames"]
+            and 30<=m["heading_frames"]<=m["frames"] and m["bad_frames"]==0
+            and m["elapsed_ms"]>=10000 and 0<m["max_gap_ms"]<=1500,
+            "palette temporal coverage or stability invalid")
+    return m
+
+def verify_palette_temporal(visual,manifest):
+    m=validate_palette_temporal_metrics(manifest.get("palette_temporal"))
+    p=visual/"palette-temporal.json"
+    require(p.is_file() and p.stat().st_size<=16384 and digest(p)==m["sha256"],
+            "palette temporal artifact digest mismatch")
+    raw=json.loads(p.read_text(encoding="utf-8-sig"))
+    require(isinstance(raw,dict) and raw.get("status")=="PASS" and "firstBad" in raw and raw["firstBad"] is None,
+            "palette temporal runtime failed")
+    for key,field in (("frames","frames"),("brandFrames","brand_frames"),("headingFrames","heading_frames"),
+                      ("badFrames","bad_frames"),("elapsedMs","elapsed_ms"),("maxGapMs","max_gap_ms")):
+        require(type(raw.get(key)) is int and raw[key]==m[field],"palette temporal metrics mismatch")
+    return m
+
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
     require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
     prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
@@ -312,11 +337,9 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     if version in ("3.0.237","3.0.238"):
         required_checks |= MINI_CHECKS | COMPLETION_CHECKS
     if version=="3.0.238":
-        required_checks |= OWNER_POLISH_CHECKS | RECOVERY_CHECKS
-    # Preserve every mandatory baseline check, rejecting duplicates and unknowns.
+        required_checks |= OWNER_POLISH_CHECKS | RECOVERY_CHECKS | {MINI_COMMAND_CHECK,PALETTE_TEMPORAL_CHECK}
+    # The unpublished 3.0.238 must prove both owner fixes, not only an older candidate.
     allowed_sets=[required_checks]
-    if version=="3.0.238":
-        allowed_sets.append(required_checks | {MINI_COMMAND_CHECK})
     require(isinstance(checks,list) and all(isinstance(check,str) for check in checks)
             and len(checks)==len(set(checks)) and set(checks) in allowed_sets,
             "synthetic runtime persistence proof missing")
@@ -384,7 +407,8 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     if version=="3.0.238":
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         extra["native_recovery_checks"]=sorted(RECOVERY_CHECKS)
-        extra["native_mini_command_checks"]=[MINI_COMMAND_CHECK] if MINI_COMMAND_CHECK in checks else []
+        extra["native_mini_command_checks"]=[MINI_COMMAND_CHECK]
+        extra["native_palette_temporal"]=verify_palette_temporal(visual,manifest)
         extra["native_recovery_restart"]=verify_recovery_restart(manifest.get("recovery_restart"),next(iter(processes))[0])
         extra["native_interruption"]=verify_interruption(manifest.get("interruption"),extra["native_recovery_restart"]["first_pid"])
     if version in ("3.0.237","3.0.238"):

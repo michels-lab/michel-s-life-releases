@@ -95,12 +95,17 @@ class SplitChannels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"final upgrade stage digest missing"):v.validate_provenance(p,files,34,version)
         p["installed_upgrade_stage_sha256"]="c"*64
         with self.assertRaisesRegex(ValueError,"invalid mini command evidence"):v.validate_provenance(p,files,34,version)
-        for invalid in (["unknown"],[v.MINI_COMMAND_CHECK,v.MINI_COMMAND_CHECK]):
+        for invalid in ([],["unknown"],[v.MINI_COMMAND_CHECK,v.MINI_COMMAND_CHECK]):
             p["native_mini_command_checks"]=invalid
             with self.assertRaisesRegex(ValueError,"invalid mini command evidence"):v.validate_provenance(p,files,34,version)
-        for valid in ([],[v.MINI_COMMAND_CHECK]):
-            p["native_mini_command_checks"]=valid
-            self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        p["native_mini_command_checks"]=[v.MINI_COMMAND_CHECK]
+        with self.assertRaisesRegex(ValueError,"palette temporal"):v.validate_provenance(p,files,34,version)
+        p["native_palette_temporal"]=dict(path="palette-temporal.json",sha256="d"*64,frames=600,
+            brand_frames=600,heading_frames=400,bad_frames=0,elapsed_ms=12000,max_gap_ms=50)
+        self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        p["native_palette_temporal"]["bad_frames"]=1
+        with self.assertRaisesRegex(ValueError,"palette temporal"):v.validate_provenance(p,files,34,version)
+        p["native_palette_temporal"]["bad_frames"]=0
         p["native_recovery_restart"]["second_pid"]=10
         with self.assertRaisesRegex(ValueError,"restart process identity"):v.validate_provenance(p,files,34,version)
         p["native_recovery_restart"]["second_pid"]=11

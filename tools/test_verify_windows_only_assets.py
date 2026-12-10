@@ -6,7 +6,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
-from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS, RESTART_CHECKS, MINI_COMMAND_CHECK
+from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS, RESTART_CHECKS, MINI_COMMAND_CHECK, PALETTE_TEMPORAL_CHECK
 
 SHA = "a" * 40
 VERSION = "3.0.236"
@@ -380,7 +380,12 @@ class RecoveryWindowsTests(unittest.TestCase):
             (f.windows/old).rename(f.windows/new)
             (f.windows/(old+".sha256")).unlink()
             (f.windows/(new+".sha256")).write_text(f"{sha(f.windows/new)}  {new}\n")
-        f.manifest["checks"]+=sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS)
+        f.manifest["checks"]+=sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS | {MINI_COMMAND_CHECK,PALETTE_TEMPORAL_CHECK})
+        self.palette_path=f.visual/"palette-temporal.json"
+        self.palette_raw=dict(status="PASS",frames=600,brandFrames=600,headingFrames=400,badFrames=0,elapsedMs=12000,maxGapMs=50,firstBad=None)
+        self.palette_path.write_text(json.dumps(self.palette_raw))
+        f.manifest["palette_temporal"]=dict(path=self.palette_path.name,sha256=sha(self.palette_path),
+            frames=600,brand_frames=600,heading_frames=400,bad_frames=0,elapsed_ms=12000,max_gap_ms=50)
         f.manifest["recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
                                            profile_recreated=True,checks=list(RESTART_CHECKS))
         f.manifest["interruption"]=dict(pid=10,forced_termination=True,exit_code=-1,stage_verified_before_stop=True)
@@ -432,17 +437,36 @@ class RecoveryWindowsTests(unittest.TestCase):
     def test_known_mini_extension_only_and_provenance(self):
         original=list(self.f.manifest["checks"])
         for checks in (original+["unknown"], original+[MINI_COMMAND_CHECK,MINI_COMMAND_CHECK],
-                       original[1:]+[MINI_COMMAND_CHECK]):
+                       original[1:], [c for c in original if c!=MINI_COMMAND_CHECK],
+                       [c for c in original if c!=PALETTE_TEMPORAL_CHECK]):
             self.f.manifest["checks"]=checks;self.f.write_manifest()
             with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
-        self.f.manifest["checks"]=original+[MINI_COMMAND_CHECK];self.f.write_manifest()
+        self.f.manifest["checks"]=original;self.f.write_manifest()
         self.run_recovery()
         p=json.loads((self.f.dist/"release-provenance.json").read_text())
         self.assertEqual(p["native_mini_command_checks"],[MINI_COMMAND_CHECK])
         self.assertEqual(p["installed_upgrade_stage_sha256"],sha(self.stage_path))
+        self.assertEqual(p["native_palette_temporal"],self.f.manifest["palette_temporal"])
+    def test_palette_temporal_rejects_missing_and_tampered_artifact(self):
+        original=self.f.manifest.pop("palette_temporal")
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"palette temporal"):self.run_recovery()
+        self.f.manifest["palette_temporal"]=original;self.f.write_manifest()
+        self.palette_path.write_text("{}")
+        with self.assertRaisesRegex(ValueError,"palette temporal artifact"):self.run_recovery()
+    def test_palette_temporal_rejects_false_or_inconsistent_proof(self):
+        original=dict(self.f.manifest["palette_temporal"])
+        for field,value in (("frames",49),("heading_frames",601),("bad_frames",1),("elapsed_ms",9999),("max_gap_ms",1501),("brand_frames",True)):
+            self.f.manifest["palette_temporal"]={**original,field:value};self.f.write_manifest()
+            with self.assertRaisesRegex(ValueError,"palette temporal"):self.run_recovery()
+        for raw in ({**self.palette_raw,"status":"FAIL"},{**self.palette_raw,"firstBad":["synthetic mismatch"]},
+                    {**self.palette_raw,"frames":601}):
+            self.palette_path.write_text(json.dumps(raw))
+            self.f.manifest["palette_temporal"]={**original,"sha256":sha(self.palette_path)};self.f.write_manifest()
+            with self.assertRaisesRegex(ValueError,"palette temporal"):self.run_recovery()
     def test_each_new_checkpoint_is_required(self):
         checks=list(self.f.manifest["checks"])
-        for check in sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS):
+        for check in sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS | {MINI_COMMAND_CHECK,PALETTE_TEMPORAL_CHECK}):
             with self.subTest(check=check):
                 self.f.manifest["checks"]=[c for c in checks if c!=check]
                 self.f.write_manifest()
