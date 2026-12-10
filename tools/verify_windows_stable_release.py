@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,verify_recovery_restart,verify_interruption
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -118,10 +118,23 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
         require(p.get("native_recovery_checks")==sorted(RECOVERY_CHECKS),"native recovery checkpoints missing or invalid")
         restart=verify_recovery_restart(p.get("native_recovery_restart"))
         verify_interruption(p.get("native_interruption"),restart["first_pid"])
+        require(HEX64.fullmatch(str(p.get("installed_upgrade_stage_sha256",""))),"final upgrade stage digest missing")
+        require(p.get("native_mini_command_checks") in ([],[MINI_COMMAND_CHECK]),"invalid mini command evidence")
     return sha,run,pub
 
 
 PROCESS_TREE_STEP="Verify synthetic forced process tree termination in Windows PowerShell"
+UPGRADE_STEPS=[
+    "Verify both packages and install pinned stable Setup",
+    "Retain independently completed predecessor installation checkpoint",
+    "Launch prior stable and snapshot synthetic profile",
+    "Retain independently completed predecessor checkpoint",
+    "Install candidate over prior stable and verify exact profile",
+    "Retain independently completed in-place installation checkpoint",
+    "Launch upgraded candidate and sample real startup",
+    "Uninstall upgraded candidate and verify backup survives",
+    "Upload non-private installed upgrade evidence"
+]
 
 
 def source_gates(sha,run,version=WINDOWS_VERSION):
@@ -141,6 +154,13 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
             step=[s for s in steps if isinstance(s,dict) and s.get("name")==PROCESS_TREE_STEP]
             require(len(step)==1 and step[0].get("status")=="completed" and step[0].get("conclusion")=="success",
                     "missing or unsuccessful Windows PowerShell process tree regression step")
+        if version=="3.0.238" and name=="installed-windows / upgrade-existing-install":
+            steps=matching[0].get("steps")
+            require(isinstance(steps,list),"missing phased installed upgrade step inventory")
+            actual=[s for s in steps if isinstance(s,dict) and s.get("name") in UPGRADE_STEPS]
+            require([s.get("name") for s in actual]==UPGRADE_STEPS and
+                    all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
+                    "missing, unordered or unsuccessful phased installed upgrade steps")
     checks=api(f"repos/{SOURCE}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
     for name in GATES:
         require(any(j.get("name")==name and j.get("head_sha")==sha and j.get("head_branch")=="main"
