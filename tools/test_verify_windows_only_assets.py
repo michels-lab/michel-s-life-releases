@@ -6,7 +6,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
-from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS, RESTART_CHECKS
+from verify_windows_only_assets import verify, png_dimensions, UPGRADE_PINS, PRIOR_EXE_PINS, MINI_CHECKS, COMPLETION_CHECKS, OWNER_POLISH_CHECKS, RECOVERY_CHECKS, RESTART_CHECKS, MINI_COMMAND_CHECK
 
 SHA = "a" * 40
 VERSION = "3.0.236"
@@ -397,7 +397,12 @@ class RecoveryWindowsTests(unittest.TestCase):
                            prior_setup_sha256=UPGRADE_PINS["3.0.238"][2])
         self.base.sample(self.base.prior,PRIOR_EXE_PINS["3.0.238"])
         f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)
+        f.migration.update(stage="complete",candidate_portable_sha256=f.manifest["installed_executable_sha256"])
         f.write_migration()
+        self.stage_path=f.upgrade/"upgrade-stage.json"
+        self.stage=dict(schema="michelslab-windows-upgrade-stage-v1",source_commit=SHA,stage="complete",
+                        pid=123,updated_utc="2026-12-10T14:00:00.1234567Z")
+        self.stage_path.write_text(json.dumps(self.stage))
     def run_recovery(self):
         f=self.f;verify(f.windows,f.visual,f.upgrade,f.dist,"3.0.238",SHA,123,ANDROID)
     def test_exact_recovery_candidate(self):
@@ -409,6 +414,32 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.assertEqual(p["native_interruption"],self.f.manifest["interruption"])
         self.assertEqual(p["native_startup_brand_capture_sha256"],self.f.manifest["startup_brand_capture"]["sha256"])
         self.assertEqual(len(list(self.f.dist.iterdir())),9)
+    def test_complete_upgrade_stage_and_payload_are_mandatory(self):
+        self.stage_path.unlink()
+        with self.assertRaisesRegex(ValueError,"stage receipt missing"):self.run_recovery()
+        for changes in ({"schema":"other"},{"source_commit":"b"*40},{"stage":"candidate-launch"},
+                        {"pid":True},{"pid":0},{"updated_utc":"yesterday"},{"updated_utc":"2026-12-10T14:00:00"}):
+            with self.subTest(changes=changes):
+                self.stage_path.write_text(json.dumps({**self.stage,**changes}))
+                with self.assertRaisesRegex(ValueError,"upgrade stage"):self.run_recovery()
+                self.assertFalse(self.f.dist.exists())
+        self.stage_path.write_text(json.dumps(self.stage))
+        self.f.migration["stage"]="candidate-launch";self.f.write_migration()
+        with self.assertRaisesRegex(ValueError,"stage identity"):self.run_recovery()
+        self.f.migration["stage"]="complete"
+        self.f.migration["candidate_portable_sha256"]="b"*64;self.f.write_migration()
+        with self.assertRaisesRegex(ValueError,"Portable payload mismatch"):self.run_recovery()
+    def test_known_mini_extension_only_and_provenance(self):
+        original=list(self.f.manifest["checks"])
+        for checks in (original+["unknown"], original+[MINI_COMMAND_CHECK,MINI_COMMAND_CHECK],
+                       original[1:]+[MINI_COMMAND_CHECK]):
+            self.f.manifest["checks"]=checks;self.f.write_manifest()
+            with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.f.manifest["checks"]=original+[MINI_COMMAND_CHECK];self.f.write_manifest()
+        self.run_recovery()
+        p=json.loads((self.f.dist/"release-provenance.json").read_text())
+        self.assertEqual(p["native_mini_command_checks"],[MINI_COMMAND_CHECK])
+        self.assertEqual(p["installed_upgrade_stage_sha256"],sha(self.stage_path))
     def test_each_new_checkpoint_is_required(self):
         checks=list(self.f.manifest["checks"])
         for check in sorted(OWNER_POLISH_CHECKS | RECOVERY_CHECKS):

@@ -1,5 +1,6 @@
 """Validate the same-run Windows candidate and native render evidence before publication."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
@@ -24,6 +25,7 @@ PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3"}
 MINI_CHECKS = {"native-floating-focus-pause-resume-dismiss-restore-hide",
                "native-floating-focus-close-keeps-app-and-session"}
+MINI_COMMAND_CHECK = "native-mini-distinct-transport-and-stale-command-rejected"
 COMPLETION_CHECKS = {"native-focus-completion-visible-while-hidden",
                      "native-focus-completion-single-event-and-break-distinction"}
 OWNER_POLISH_CHECKS = {"visible-focus-music-transport-with-advanced-closed",
@@ -311,8 +313,12 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         required_checks |= MINI_CHECKS | COMPLETION_CHECKS
     if version=="3.0.238":
         required_checks |= OWNER_POLISH_CHECKS | RECOVERY_CHECKS
-    require(isinstance(checks, list) and len(checks) == len(required_checks) and
-            all(isinstance(check, str) for check in checks) and set(checks) == required_checks,
+    # Preserve every mandatory baseline check, rejecting duplicates and unknowns.
+    allowed_sets=[required_checks]
+    if version=="3.0.238":
+        allowed_sets.append(required_checks | {MINI_COMMAND_CHECK})
+    require(isinstance(checks,list) and all(isinstance(check,str) for check in checks)
+            and len(checks)==len(set(checks)) and set(checks) in allowed_sets,
             "synthetic runtime persistence proof missing")
     captures = manifest.get("captures")
     require(isinstance(captures, list) and len(captures) == 4, "native captures missing")
@@ -378,6 +384,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     if version=="3.0.238":
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         extra["native_recovery_checks"]=sorted(RECOVERY_CHECKS)
+        extra["native_mini_command_checks"]=[MINI_COMMAND_CHECK] if MINI_COMMAND_CHECK in checks else []
         extra["native_recovery_restart"]=verify_recovery_restart(manifest.get("recovery_restart"),next(iter(processes))[0])
         extra["native_interruption"]=verify_interruption(manifest.get("interruption"),extra["native_recovery_restart"]["first_pid"])
     if version in ("3.0.237","3.0.238"):
@@ -390,6 +397,23 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     require(migration.get("source_commit") == source_sha and migration.get("from_version") == prior_version and migration.get("prior_release_tag") == prior_tag and migration.get("to_version") == version, "installed upgrade source/version mismatch")
     require(migration.get("candidate_setup_sha256") == digest(windows / names[0]), "installed upgrade Setup mismatch")
     require(migration.get("prior_setup_sha256") == prior_hash, "prior public Setup digest mismatch")
+    if version=="3.0.238":
+        stage_path=upgrade/"upgrade-stage.json"
+        require(stage_path.is_file(),"final upgrade stage receipt missing")
+        stage=json.loads(stage_path.read_text(encoding="utf-8-sig"))
+        require(isinstance(stage,dict) and stage.get("schema")=="michelslab-windows-upgrade-stage-v1"
+                and stage.get("source_commit")==source_sha and stage.get("stage")=="complete"
+                and migration.get("stage")=="complete" and type(stage.get("pid")) is int and stage["pid"]>0,
+                "final upgrade stage identity incomplete")
+        try:
+            stamp=datetime.fromisoformat(stage.get("updated_utc"))
+            require(stamp.tzinfo is not None and stamp.utcoffset()==timezone.utc.utcoffset(None),
+                    "invalid upgrade stage timestamp")
+        except (TypeError,ValueError) as exc:
+            raise ValueError("invalid upgrade stage timestamp") from exc
+        require(migration.get("candidate_portable_sha256")==manifest["installed_executable_sha256"],
+                "installed upgrade Portable payload mismatch")
+        extra["installed_upgrade_stage_sha256"]=digest(stage_path)
     require(SHA.fullmatch(str(migration.get("synthetic_backup_sha256", ""))), "upgrade digest proof missing")
     require(type(migration.get("profile_files_verified")) is int and migration["profile_files_verified"] >= 2, "prior profile byte proof missing")
     required = {"prior-stable-installed-and-launched", "in-place-upgrade-preserves-prior-profile-bytes",

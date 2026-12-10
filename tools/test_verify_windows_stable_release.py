@@ -92,7 +92,15 @@ class SplitChannels(unittest.TestCase):
             p["native_interruption"].update(changes)
             with self.assertRaisesRegex(ValueError,"interruption process proof"):v.validate_provenance(p,files,34,version)
             p["native_interruption"]=original
-        self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
+        with self.assertRaisesRegex(ValueError,"final upgrade stage digest missing"):v.validate_provenance(p,files,34,version)
+        p["installed_upgrade_stage_sha256"]="c"*64
+        with self.assertRaisesRegex(ValueError,"invalid mini command evidence"):v.validate_provenance(p,files,34,version)
+        for invalid in (["unknown"],[v.MINI_COMMAND_CHECK,v.MINI_COMMAND_CHECK]):
+            p["native_mini_command_checks"]=invalid
+            with self.assertRaisesRegex(ValueError,"invalid mini command evidence"):v.validate_provenance(p,files,34,version)
+        for valid in ([],[v.MINI_COMMAND_CHECK]):
+            p["native_mini_command_checks"]=valid
+            self.assertEqual(v.validate_provenance(p,files,34,version),("b"*40,12,34))
         p["native_recovery_restart"]["second_pid"]=10
         with self.assertRaisesRegex(ValueError,"restart process identity"):v.validate_provenance(p,files,34,version)
         p["native_recovery_restart"]["second_pid"]=11
@@ -199,8 +207,9 @@ class SplitChannels(unittest.TestCase):
         sha="a"*40
         src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
         checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",conclusion="success") for n in v.GATES]}
-        def jobs(steps):
-            return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else []) for n in v.JOBS]}
+        phases=[dict(name=n,status="completed",conclusion="success") for n in v.UPGRADE_STEPS]
+        def jobs(steps,upgrade_steps=phases):
+            return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else []) for n in v.JOBS]}
         step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
         with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):
             v.source_gates(sha,12,"3.0.238")
@@ -209,8 +218,14 @@ class SplitChannels(unittest.TestCase):
             with self.subTest(steps=steps):
                 with patch.object(v,"api",side_effect=[src,jobs(steps)]),self.assertRaisesRegex(ValueError,"process tree regression"):
                     v.source_gates(sha,12,"3.0.238")
+        for bad in (None,[],phases[:-1],phases[::-1],phases+[phases[0]],
+                    [dict(phases[0],conclusion="skipped"),*phases[1:]],
+                    [dict(phases[0],status="in_progress"),*phases[1:]]):
+            with self.subTest(upgrade_steps=bad):
+                with patch.object(v,"api",side_effect=[src,jobs([step],bad)]),self.assertRaisesRegex(ValueError,"phased installed upgrade"):
+                    v.source_gates(sha,12,"3.0.238")
         for legacy in ("3.0.236","3.0.237"):
-            with patch.object(v,"api",side_effect=[src,jobs([]),checks]):
+            with patch.object(v,"api",side_effect=[src,jobs([],[]),checks]):
                 v.source_gates(sha,12,legacy)
 
     def test_publisher_does_not_move_latest_or_rebuild_android(self):
