@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 17
   },
   "finding_total": 17,
-  "inventory_fingerprint": "28f03a4e53186006fa8efe433a0387b67597b6cbbe7ae4528b276b5db12a9fbc",
+  "inventory_fingerprint": "bef6f1501d8e7abebe1f2e93f85d43f1a97ed1232992d9fce4950e72b204c471",
   "evidence_fingerprint": "a38fb81b5abfdd12d81fe0f4d55ab2dc019f21586afae6a2d0eee4845eafe7c7",
   "files": [
     {
@@ -218,7 +218,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "2353a943d8cac7be1924d4b6fd2b4003b8c1f6f0"
+      "blob": "c5f6ef1e1681b2c0304c0c3292214a52875cff57"
     },
     {
       "path": ".michelslab/project.yml",
@@ -393,7 +393,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "bfa3faa2448316b5f4d6fb43dbc64fe7dc174945"
+      "blob": "d93e25afe2c1cc244f65db3087980873bb6dcdae"
     },
     {
       "path": "docs/audit/2026-12-09-windows-completion-evidence.md",
