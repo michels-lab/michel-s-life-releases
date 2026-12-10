@@ -84,7 +84,7 @@ class SplitChannels(unittest.TestCase):
         p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
         with self.assertRaisesRegex(ValueError,"restart provenance missing"):v.validate_provenance(p,files,34,version)
         p["native_recovery_restart"]=dict(first_pid=10,second_pid=11,profile_removed_before_restart=True,
-            profile_recreated=True,checks=["native-full-profile-restart-preserves-generations","native-full-profile-restart-restores-and-reloads","native-device-audio-full-profile-restart","native-device-language-full-profile-restart","native-interrupted-write-recovery-after-forced-process-stop"])
+            profile_recreated=True,checks=["native-inactive-account-vaults-survive-full-profile-restart","native-full-profile-restart-preserves-generations","native-full-profile-restart-restores-and-reloads","native-device-audio-full-profile-restart","native-device-language-full-profile-restart","native-interrupted-write-recovery-after-forced-process-stop"])
         with self.assertRaisesRegex(ValueError,"interruption provenance missing"):v.validate_provenance(p,files,34,version)
         p["native_interruption"]=dict(pid=10,forced_termination=True,exit_code=-1,stage_verified_before_stop=True)
         for changes in ({"pid":11},{"forced_termination":False},{"exit_code":0},{"stage_verified_before_stop":False}):
@@ -109,6 +109,10 @@ class SplitChannels(unittest.TestCase):
         p["native_recovery_restart"]["second_pid"]=10
         with self.assertRaisesRegex(ValueError,"restart process identity"):v.validate_provenance(p,files,34,version)
         p["native_recovery_restart"]["second_pid"]=11
+        original_restart=list(p["native_recovery_restart"]["checks"])
+        p["native_recovery_restart"]["checks"]=[c for c in original_restart if c!="native-inactive-account-vaults-survive-full-profile-restart"]
+        with self.assertRaisesRegex(ValueError,"restart proof incomplete"):v.validate_provenance(p,files,34,version)
+        p["native_recovery_restart"]["checks"]=original_restart
         for required in ("native-device-alarm-archive-recovery-idempotent",
                          "native-recovery-stale-confirmation-rejected",
                          "native-recovery-confirmed-resume-rotates-and-reloads",
@@ -140,7 +144,11 @@ class SplitChannels(unittest.TestCase):
                          "native-device-audio-archive-reuses-generations-and-keeps-schedules",
                          "native-device-language-explicit-choice-persisted",
                          "native-device-language-localstorage-clean-recovery",
-                         "native-device-language-full-profile-restart"):
+                         "native-device-language-full-profile-restart",
+                         "native-device-alarm-damaged-selection-explicit-recovery",
+                         "native-inactive-account-vaults-archived",
+                         "native-inactive-account-vaults-survive-clean",
+                         "native-inactive-account-vaults-survive-full-profile-restart"):
             with self.subTest(required=required):
                 self.assertIn(required,v.RECOVERY_CHECKS)
                 p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS-{required})
