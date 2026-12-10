@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "repository": "michels-lab/michel-s-life-releases",
-  "audited_head_sha": "8432451e7e1eb5b4fd39c8e766197cf3e85a948e",
-  "inventory_fingerprint": "cdb4266cbe3a5385756e46e8d84555e6850b35c8e8cc3af5ef41202aac837253",
+  "audited_head_sha": "e9b1dffebd3019fc945fcd074da8624059a86a2b",
+  "inventory_fingerprint": "28f03a4e53186006fa8efe433a0387b67597b6cbbe7ae4528b276b5db12a9fbc",
   "scan_stage": "FILE_STEWARD_SCAN_COMPLETED",
   "evidence_state": "ACTIONS_CLAIM_PENDING_EXTERNAL_VERIFICATION",
-  "recorded_at_utc": "2026-12-10T14:28:52.111935+00:00",
-  "workflow_run_id": 48567925429,
+  "recorded_at_utc": "2026-12-10T15:20:29.884111+00:00",
+  "workflow_run_id": 48578985842,
   "workflow_run_attempt": 1
 }
