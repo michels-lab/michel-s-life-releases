@@ -78,7 +78,7 @@
       "detail": "Independent API verification: run 48366048590 attempt 1 SUCCESS, audited c5c8d9c6603b063d13b83c9c38044149747ffe86, observed 17a788fc39a4012b5e83b1e6e97934ee22eea7d4, fingerprint equal, 81 tracked / 77 classified / 4 excluded; exact forward compare only five generated outputs. REPORT_ONLY_DRIFT_VERIFIED at observation, not future HEAD or product acceptance."
     }
   ],
-  "current_phase": "Windows 3.0.238 #40 merged 2/2, 99 tests: mandatory native palette temporal and mini command evidence. Source #266 exact runtime CI pending; stable 3.0.237 and Android Direct 0.2.24 unchanged.",
+  "current_phase": "Windows 3.0.238 distribution #41 merged 2/2, 100 offline tests: strict alarm recovery and inactive account archive proof, exact six restart markers. Combined source #268 pending full installed QA. Stable 3.0.237 / Android Direct 0.2.24 unchanged.",
   "source_report": "https://github.com/michels-lab/michel-s-life-releases/blob/main/docs/PROJECT_PROGRESS.md",
   "source_merge_sha": "c5c8d9c6603b063d13b83c9c38044149747ffe86",
   "latest_public_release": "v3.0.237",
@@ -120,18 +120,20 @@
     "progress_after": 62,
     "verified": 5,
     "total": 8,
-    "pr": 40,
-    "head": "4678334f8fde2e43f5fade40986fdd59abdd99a7",
-    "merge": "e9b1dffebd3019fc945fcd074da8624059a86a2b",
-    "workflows": "2/2 success",
-    "preflight_run": 48578576672,
-    "public_verifier_run": 48578576608,
-    "tests": 99,
-    "source_pr": "https://github.com/michels-lab/michel-s-life/pull/266",
-    "source_head": "ecf16d266c2b83a5ae33896df7b0ca5fec034457",
-    "scope": "unpublished 3.0.238 only: mini and temporal evidence required; hash and frame coverage verified by contract; actual new native proof pending",
+    "baseline": "v3.0.237",
+    "candidate_version": "3.0.238",
+    "pr": 41,
+    "head": "df136348fc4d4885314169d48eea4d2dc1174b82",
+    "merge_sha": "ce57bf1ed7bc6449057c2f03fb56c73cebe14e5d",
+    "workflows": "2/2 PASS",
+    "preflight_run": 48612273288,
+    "preflight_tests": 100,
+    "verify_run": 48612273204,
+    "source_pr": 268,
+    "source_head": "e4a67eb16ec67b150da6ebce17cf326e55ff1549",
+    "source_installed_run": 48611885395,
+    "source_installed_status": "pending",
     "new_release_published": false,
-    "publication_intent": false,
     "owner_acceptance": false
   },
   "previous_granada_process_tree_20261209": {
@@ -238,5 +240,25 @@
       "Exact #263 installed build, native visual/profile-loss proof and in-place upgrade; inspect artifacts and exact main before publication. Do not transfer previous results.",
       "P0 #258: inactive account vaults, remaining device preferences, authoritative crash/power window, large audio stress, physical CCleaner and actual provider/account verification remain open. Android suspended."
     ]
+  },
+  "previous_granada_before_recovery_evidence_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 62,
+    "progress_after": 62,
+    "verified": 5,
+    "total": 8,
+    "pr": 40,
+    "head": "4678334f8fde2e43f5fade40986fdd59abdd99a7",
+    "merge": "e9b1dffebd3019fc945fcd074da8624059a86a2b",
+    "workflows": "2/2 success",
+    "preflight_run": 48578576672,
+    "public_verifier_run": 48578576608,
+    "tests": 99,
+    "source_pr": "https://github.com/michels-lab/michel-s-life/pull/266",
+    "source_head": "ecf16d266c2b83a5ae33896df7b0ca5fec034457",
+    "scope": "unpublished 3.0.238 only: mini and temporal evidence required; hash and frame coverage verified by contract; actual new native proof pending",
+    "new_release_published": false,
+    "publication_intent": false,
+    "owner_acceptance": false
   }
 }
