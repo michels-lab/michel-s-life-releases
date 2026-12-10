@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption,validate_palette_temporal_metrics
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -119,7 +119,8 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
         restart=verify_recovery_restart(p.get("native_recovery_restart"))
         verify_interruption(p.get("native_interruption"),restart["first_pid"])
         require(HEX64.fullmatch(str(p.get("installed_upgrade_stage_sha256",""))),"final upgrade stage digest missing")
-        require(p.get("native_mini_command_checks") in ([],[MINI_COMMAND_CHECK]),"invalid mini command evidence")
+        require(p.get("native_mini_command_checks")==[MINI_COMMAND_CHECK],"invalid mini command evidence")
+        validate_palette_temporal_metrics(p.get("native_palette_temporal"))
     return sha,run,pub
 
 
