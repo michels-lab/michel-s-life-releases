@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-product-progress-v1",
-  "as_of": "2026-12-09",
+  "as_of": "2026-12-10",
   "repository": "michels-lab/michel-s-life-releases",
   "scope": "Finite distribution acceptance route: official Windows v3.0.237 and preserved paired Android Direct v0.2.24, distinct from application development; exact provenance, independent delivery, owner/device acceptance and HEAD audit.",
   "state": "measured",
@@ -78,7 +78,7 @@
       "detail": "Independent API verification: run 48366048590 attempt 1 SUCCESS, audited c5c8d9c6603b063d13b83c9c38044149747ffe86, observed 17a788fc39a4012b5e83b1e6e97934ee22eea7d4, fingerprint equal, 81 tracked / 77 classified / 4 excluded; exact forward compare only five generated outputs. REPORT_ONLY_DRIFT_VERIFIED at observation, not future HEAD or product acceptance."
     }
   ],
-  "current_phase": "Windows 3.0.238 #38 merged 2/2, requires first-copy, preference-only and installed domain recovery evidence; source #263 native gate pending; stable unchanged.",
+  "current_phase": "Windows 3.0.238 #40 merged 2/2, 99 tests: mandatory native palette temporal and mini command evidence. Source #266 exact runtime CI pending; stable 3.0.237 and Android Direct 0.2.24 unchanged.",
   "source_report": "https://github.com/michels-lab/michel-s-life-releases/blob/main/docs/PROJECT_PROGRESS.md",
   "source_merge_sha": "c5c8d9c6603b063d13b83c9c38044149747ffe86",
   "latest_public_release": "v3.0.237",
@@ -102,7 +102,7 @@
     "Hosted synthetic upgrade is not physical owner acceptance.",
     "Android development remains suspended; preserve existing stable and do not dispatch new Android work."
   ],
-  "next_audit": "Exact #263 installed build, native visual/profile-loss proof and in-place upgrade; inspect artifacts and exact main before publication. Do not transfer previous results.",
+  "next_audit": "Verify source #266 exact CI, raw palette artifact and applicable #258/#108 acceptance before isolated release authorization. No publication intent.",
   "note": "Independent distribution route; not the application's 53% (8/15). No new release, Android development, physical acceptance or paid service.",
   "file_steward_receipt": {
     "run_id": 48366048590,
@@ -115,34 +115,24 @@
     "scope": "historical verified observation"
   },
   "last_granada": {
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "progress_before": 62,
     "progress_after": 62,
     "verified": 5,
     "total": 8,
-    "candidate_pr": "https://github.com/michels-lab/michel-s-life-releases/pull/38",
-    "candidate_sha": "c9ad6825652a86f074e422c6b404d76bc067d6a9",
-    "merge_sha": "7b8fdd1ae4507a6e94d314f35fd818061cba7ad6",
-    "source_sha": "6596a92b70d88a7f0d0dbaef30b1e586114bf537",
-    "source_pr": "https://github.com/michels-lab/michel-s-life/pull/263",
-    "preflight_run": 48377927709,
-    "independent_verifier_run": 48377927645,
-    "workflows": {
-      "success": 2,
-      "total": 2,
-      "pending": 0,
-      "failed": 0
-    },
-    "status": "merged_gate_source_native_pending",
-    "publication_intent": false,
+    "pr": 40,
+    "head": "4678334f8fde2e43f5fade40986fdd59abdd99a7",
+    "merge": "e9b1dffebd3019fc945fcd074da8624059a86a2b",
+    "workflows": "2/2 success",
+    "preflight_run": 48578576672,
+    "public_verifier_run": 48578576608,
+    "tests": 99,
+    "source_pr": "https://github.com/michels-lab/michel-s-life/pull/266",
+    "source_head": "ecf16d266c2b83a5ae33896df7b0ca5fec034457",
+    "scope": "unpublished 3.0.238 only: mini and temporal evidence required; hash and frame coverage verified by contract; actual new native proof pending",
     "new_release_published": false,
-    "deliverables": [
-      "Native synthetic profile-loss proof for preference-only actual dialogs, two first copies, project, Story, habit and Focus domains; destination requires these three checkpoints and rejects old manifests."
-    ],
-    "remaining": [
-      "Exact #263 installed build, native visual/profile-loss proof and in-place upgrade; inspect artifacts and exact main before publication. Do not transfer previous results.",
-      "P0 #258: inactive account vaults, remaining device preferences, authoritative crash/power window, large audio stress, physical CCleaner and actual provider/account verification remain open. Android suspended."
-    ]
+    "publication_intent": false,
+    "owner_acceptance": false
   },
   "previous_granada_process_tree_20261209": {
     "date": "2026-12-09",
@@ -217,6 +207,36 @@
     "remaining": [
       "Source #262 exact native 48372459456 pending; verify actual artifact hashes, integrate after QA, validate exact main, P0 data and all release gates before publication.",
       "Physical owner and fresh paired APK verification remain separate; Android suspended."
+    ]
+  },
+  "previous_granada_before_palette_20261210": {
+    "date": "2026-12-09",
+    "progress_before": 62,
+    "progress_after": 62,
+    "verified": 5,
+    "total": 8,
+    "candidate_pr": "https://github.com/michels-lab/michel-s-life-releases/pull/38",
+    "candidate_sha": "c9ad6825652a86f074e422c6b404d76bc067d6a9",
+    "merge_sha": "7b8fdd1ae4507a6e94d314f35fd818061cba7ad6",
+    "source_sha": "6596a92b70d88a7f0d0dbaef30b1e586114bf537",
+    "source_pr": "https://github.com/michels-lab/michel-s-life/pull/263",
+    "preflight_run": 48377927709,
+    "independent_verifier_run": 48377927645,
+    "workflows": {
+      "success": 2,
+      "total": 2,
+      "pending": 0,
+      "failed": 0
+    },
+    "status": "merged_gate_source_native_pending",
+    "publication_intent": false,
+    "new_release_published": false,
+    "deliverables": [
+      "Native synthetic profile-loss proof for preference-only actual dialogs, two first copies, project, Story, habit and Focus domains; destination requires these three checkpoints and rejects old manifests."
+    ],
+    "remaining": [
+      "Exact #263 installed build, native visual/profile-loss proof and in-place upgrade; inspect artifacts and exact main before publication. Do not transfer previous results.",
+      "P0 #258: inactive account vaults, remaining device preferences, authoritative crash/power window, large audio stress, physical CCleaner and actual provider/account verification remain open. Android suspended."
     ]
   }
 }
