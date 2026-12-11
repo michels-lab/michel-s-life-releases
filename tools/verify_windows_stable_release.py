@@ -27,6 +27,7 @@ GATES=[
     "GRANADA Chapter Pomodoro and Alarms regression",
     "Windows local build integrity"
 ]
+WINDOWS_238_GATES=("Windows verified update transaction runtime","Windows mini Pomodoro control matrix")
 JOBS=("installed-windows / build","installed-windows / upgrade-existing-install","installed-windows / native-visual")
 TAG_RE=re.compile(r"^v([0-9]+\.[0-9]+\.[0-9]+)(?:-android-v[0-9]+\.[0-9]+\.[0-9]+)?$")
 
@@ -163,9 +164,11 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
                     all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
                     "missing, unordered or unsuccessful phased installed upgrade steps")
     checks=api(f"repos/{SOURCE}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
-    for name in GATES:
+    required=GATES+list(WINDOWS_238_GATES) if version=="3.0.238" else GATES
+    for name in required:
         require(any(j.get("name")==name and j.get("head_sha")==sha and j.get("head_branch")=="main"
-                    and j.get("event")=="push" and j.get("conclusion")=="success" for j in checks),"missing exact shared/Windows gate: "+name)
+                    and j.get("event")=="push" and j.get("status")=="completed"
+                    and j.get("conclusion")=="success" for j in checks),"missing exact shared/Windows gate: "+name)
 
 
 def verify(directory,publisher_run=None):

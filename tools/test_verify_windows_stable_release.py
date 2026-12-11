@@ -125,6 +125,9 @@ class SplitChannels(unittest.TestCase):
                          "native-recovery-exact-content-selection-and-export",
                          "native-device-alarm-external-roundtrip-disabled-idempotent",
                          "native-device-alarm-schedule-dialog-compact-cancel-export-import",
+                         "native-device-alarm-local-copy-explicit-cancel-and-consent",
+                         "native-device-alarm-stale-consent-rejected",
+                         "native-mini-close-checkpoint-suspension-preserves-session",
                          "native-recovery-verified-staging-before-interruption",
                          "native-interrupted-write-recovery-after-forced-process-stop",
                          "native-recovery-close-checkpoint-verifies-both-stores",
@@ -202,7 +205,7 @@ class SplitChannels(unittest.TestCase):
         sha="a"*40
         src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
         jobs={"jobs":[dict(name=n,conclusion="success",status="completed") for n in v.JOBS]}
-        checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",conclusion="success") for n in v.GATES]}
+        checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.GATES]}
         with patch.object(v,"api",side_effect=[src,jobs,checks]):v.source_gates(sha,12)
         missing_visual={"jobs":[j for j in jobs["jobs"] if j["name"]!="installed-windows / native-visual"]}
         with patch.object(v,"api",side_effect=[src,missing_visual]),self.assertRaisesRegex(ValueError,"native-visual"):
@@ -219,13 +222,22 @@ class SplitChannels(unittest.TestCase):
     def test_238_requires_exact_successful_process_tree_step(self):
         sha="a"*40
         src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
-        checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",conclusion="success") for n in v.GATES]}
+        checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.GATES]}
+        checks["workflow_runs"] += [dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.WINDOWS_238_GATES]
         phases=[dict(name=n,status="completed",conclusion="success") for n in v.UPGRADE_STEPS]
         def jobs(steps,upgrade_steps=phases):
             return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else []) for n in v.JOBS]}
         step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
         with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):
             v.source_gates(sha,12,"3.0.238")
+        for required in v.WINDOWS_238_GATES:
+            for changes in (None,{"head_sha":"b"*40},{"head_branch":"other"},{"event":"pull_request"},
+                            {"status":"in_progress"},{"conclusion":"skipped"},{"conclusion":"failure"}):
+                rows=[dict(row,**changes) if row["name"]==required and changes is not None else row
+                      for row in checks["workflow_runs"] if row["name"]!=required or changes is not None]
+                with self.subTest(required=required,changes=changes):
+                    with patch.object(v,"api",side_effect=[src,jobs([step]),{"workflow_runs":rows}]),self.assertRaisesRegex(ValueError,"missing exact shared/Windows gate"):
+                        v.source_gates(sha,12,"3.0.238")
         for steps in (None,[],[dict(step,conclusion="skipped")],[dict(step,conclusion="failure")],
                       [dict(step,status="in_progress")],[step,step],[dict(step,name="Unrelated test")]):
             with self.subTest(steps=steps):
