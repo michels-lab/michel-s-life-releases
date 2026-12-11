@@ -472,6 +472,17 @@ class RecoveryWindowsTests(unittest.TestCase):
                 self.f.write_manifest()
                 with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
                 self.assertFalse(self.f.dist.exists())
+    def test_prior_manifest_without_exact_consent_and_mini_checkpoint_is_rejected(self):
+        # Actual 2035837a PR added exactly these checks. Do not silently
+        # accept arbitrary extra names or the older complete proof.
+        missing={"native-device-alarm-local-copy-explicit-cancel-and-consent",
+                 "native-device-alarm-stale-consent-rejected",
+                 "native-mini-close-checkpoint-suspension-preserves-session"}
+        self.assertTrue(missing.issubset(set(self.f.manifest["checks"])))
+        self.f.manifest["checks"]=[x for x in self.f.manifest["checks"] if x not in missing]
+        self.f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"persistence proof missing"):self.run_recovery()
+        self.assertFalse(self.f.dist.exists())
     def test_prior_complete_recovery_without_actual_dialogs_is_not_238_release_evidence(self):
         # Explicitly reject the previous all-green installed manifest: direct
         # synthetic restore and store checks do not prove the user's real dialogs.
