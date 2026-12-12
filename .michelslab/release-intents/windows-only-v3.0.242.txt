@@ -1,0 +1,36 @@
+{
+  "schema": "michelslab.windows-only-stable-destination-intent.v1",
+  "request": "operacion-granada-stable-release",
+  "product": "Michel's Life",
+  "windows_version": "3.0.242",
+  "source_sha": "6219b30b2351ab5855b110b871e4c8358f4f97c0",
+  "source_run": 48997189995,
+  "preserve_android_latest": "v3.0.235-android-v0.2.24",
+  "stable_only": true,
+  "owner_platform_decision": "Windows-first; Android suspended; post-publication owner review; current Granada conditional authority.",
+  "validated_source_pr": 283,
+  "validated_binary_artifact": 16627140143,
+  "validated_visual_artifact": 16626906384,
+  "validated_upgrade_artifact": 16626003461,
+  "validated_distribution_pr": 56,
+  "validated_distribution_merge": "93f30375174c66dd79d78783688e52341b95ed6f",
+  "independent_artifact_verifier_run": 48998090427,
+  "independent_provenance_artifact": 16625898902,
+  "exact_main_workflows": {
+    "passed": 17,
+    "total": 17
+  },
+  "installed_jobs": {
+    "passed": 4,
+    "total": 4
+  },
+  "publication": "Destination-owned canonical transaction; nine immutable verified Windows assets; preserve existing Android latest and historical tags. #284/#285/#286 separate future scope, excluded from exact package.",
+  "acceptance_hold_resolution": "Historical next_release_acceptance_hold tracks owner review; both source and master release_hold=false. Corrective release follows exact automated gates; owner review remains pending.",
+  "physical_acceptance": false,
+  "recovery_gate": "Actual legacy running update and cooperative checkpoint + delayed executable unlock, native wide/compact Chapter retention, same-directory installed update preserves synthetic profile and backup; foreign lock rejected in 686 ms. Independent actual artifact verification. No real CCleaner or owner-PC claim.",
+  "prior_duplicate_run": {
+    "id": 48994276950,
+    "attempt": 2,
+    "reason": "duplicate visual artifact inventory; superseded by clean exact main attempt 1 with unique artifacts; no deletion or relaxed gate."
+  }
+}
