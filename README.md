@@ -2,7 +2,11 @@
 
 This public repository is the official customer-facing binary/update channel exclusively for **Michel's Life**. Application source code and development history live in the separate app repository.
 
-## Estable Windows — 3.0.239 (11-dic-2026)
+## Estable Windows — 3.0.240 (12-dic-2026)
+
+**[Descargar instalador oficial](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.240/MichelsLife-Setup-v3.0.240.exe)** · [Portable](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.240/MichelsLife-Portable-v3.0.240.exe) · [Release y checksums](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.240). Publicada 2026-12-12T07:28:08Z; final, nueve assets. [Fuente exacta](https://github.com/michels-lab/michel-s-life/commit/27c3d055438ba3010faf4231e6afbbdf42d95ed9) 17/17 workflows; [instalación nativa y actualización](https://github.com/michels-lab/michel-s-life/actions/runs/48943156832) 4/4 jobs; [publicador](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48946923686) y [verificador público independiente](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48947087433) SUCCESS. Setup SHA-256 `3dc4e2a7bb107c558eca0e4c007e3d22a57a6c2348745d5130c882e005c75e8e`; Portable `1f881300740b224f9dbb97b93214574bf4cf74d96a266ae46718e40dc23f7859`. Corrección del arranque e interior aprobado 3.0.238 preservado; runtime dañado reconstruido sin borrar perfil. Respaldar, cerrar y actualizar sobre la instalación existente. Android suspendido e intacto. Revisión física posterior pendiente; Authenticode no configurado; no desactivar seguridad. [Bitácora](RELEASE_AUDIT_LOG.md).
+
+## Historial Windows — 3.0.239 (rechazada por el propietario)
 
 **[Descargar instalador oficial](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.239/MichelsLife-Setup-v3.0.239.exe)** · [Portable](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.239/MichelsLife-Portable-v3.0.239.exe) · [Release y checksums](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.239). Publicada 2026-12-12T03:43:30Z; nueve assets, [verificador independiente SUCCESS](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48926723575). Setup SHA-256 `e798592a1d2948bbfca592fa293355e5e95f71172d1c5febfcf3cd4d4ea4d0b6`, Portable `3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5`. Logos iguales, idioma de instalación, arranque y actualización validados en CI Windows. Cerrar app, respaldar y actualizar sin desinstalar. Authenticode no configurado. Android suspendido, datos personales no utilizados.
 
@@ -18,7 +22,7 @@ Actualización desde 3.0.236: mini Pomodoro nativo, notificación de finalizaci�
 
 ## Estable Android Direct — 0.2.24 (versionCode 26), suspendido
 
-[Release pareada histórica 3.0.235 / Android 0.2.24](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24), publicada 2026-11-27 09:33:26 UTC, 13 assets intactos. El endpoint `releases/latest` permanece en ese tag para preservar el actualizador Android existente. No hay nueva APK, cambio de firma, publicación Store/MSIX ni Developer Edition. Windows descubre `v3.0.239` como estable independiente. La aceptación física y de cuentas reales sigue pendiente; avance integral 8/15 (53%).
+[Release pareada histórica 3.0.235 / Android 0.2.24](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24), publicada 2026-11-27 09:33:26 UTC, 13 assets intactos. El endpoint `releases/latest` permanece en ese tag para preservar el actualizador Android existente. No hay nueva APK, cambio de firma, publicación Store/MSIX ni Developer Edition. Windows descubre `v3.0.240` como estable independiente. La aceptación física y de cuentas reales sigue pendiente; avance integral 8/15 (53%).
 
 ---
 
