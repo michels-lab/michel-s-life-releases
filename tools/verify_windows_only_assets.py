@@ -72,10 +72,16 @@ def validate_auto_close_timings(samples):
     ]
     require(isinstance(samples,list) and len(samples)==len(expected),"automatic-close timing inventory missing")
     for row,(label,code,limit,markers) in zip(samples,expected):
+        # The OS may delay legacy file release too. Accept exactly that
+        # one observed transition after process completion, never before
+        # shutdown or in a foreign-lock/closed-target sample.
+        allowed=[markers]
+        if label=="running-predecessor":
+            allowed.append(markers[:-1]+["MLV_PREPARE_CLOSE_RELEASE_WAIT",markers[-1]])
         require(isinstance(row,dict) and set(row)=={"label","elapsed_ms","exit_code","prepare_markers"}
                 and row["label"]==label and type(row["elapsed_ms"]) is int and 0<row["elapsed_ms"]<=limit
                 and type(row["exit_code"]) is int and row["exit_code"]==code
-                and row["prepare_markers"]==markers,"invalid automatic-close timing: "+label)
+                and row["prepare_markers"] in allowed,"invalid automatic-close timing: "+label)
     return samples
 
 def validate_setup_timings(samples):
