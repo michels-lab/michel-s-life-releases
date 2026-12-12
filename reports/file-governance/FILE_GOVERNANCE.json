@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 20
   },
   "finding_total": 20,
-  "inventory_fingerprint": "78ebb4db559e1701e733fae869b2b45de2945e7de3ec4a142437b36e1d871a1d",
+  "inventory_fingerprint": "ba569106c4bc4eb234440414a46ee9ec07b5c2ead1add5d9938d93eec21426d8",
   "evidence_fingerprint": "e770bb947dadf0fc1c76b54d6b995a403f9a66aa07a96b1c6279babd134539d6",
   "files": [
     {
@@ -225,7 +225,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "eeee4ef52f05e990c4a25473a48d21973910f08b"
+      "blob": "fc3fa108b8f445d7f6b98bacdbd53118ccd4d6d7"
     },
     {
       "path": ".michelslab/project.yml",
@@ -407,14 +407,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "62db57c5ab9908d038ee14db9bbaf78a0e6ca0f7"
+      "blob": "8513ba5fad20e2c4cae2054ce44bfbf278c2ad58"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "52d0f06ad9755a294eb4027e7a6c31006d931935"
+      "blob": "ddca434826e4e14d30f08fd195640e6500c4a86d"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -582,7 +582,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4522cd98741836fed41ca111a1e42e313b2a5aad"
+      "blob": "271f464cb38faf4ea71ab86c347407b85954d782"
     },
     {
       "path": "tools/test_verify_windows_stable_release.py",
@@ -603,14 +603,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e4196677cd320e63e2c33a60f19d147871766980"
+      "blob": "340d6460c8dbd524fc8591ba28cfd3ffcaf677d2"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "8e5d94ae4c921d77fef9e900ccd0318258384994"
+      "blob": "6c0ce03737cc4df48d4b2adb889996edf61e587e"
     }
   ],
   "findings": [
