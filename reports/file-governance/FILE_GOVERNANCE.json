@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 86,
-  "classified_files_total": 81,
+  "tracked_files_total": 88,
+  "classified_files_total": 83,
   "docs_content_inspected": 8,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
   "roles": {
     "agent": 2,
     "bitacora": 2,
-    "config": 7,
+    "config": 8,
     "document": 5,
     "index": 1,
     "source": 8,
     "test": 13,
     "unknown": 19,
-    "workflow": 24
+    "workflow": 25
   },
   "finding_counts": {
     "UNKNOWN_PURPOSE": 19
   },
   "finding_total": 19,
-  "inventory_fingerprint": "415cefe2fcc706208661c6a8c680215c5847937f045befcbc4b521c6639de763",
+  "inventory_fingerprint": "aa94303c58946c2379a0cd95c0f6ef5cdc963e39f7c7b21245ae39668625c513",
   "evidence_fingerprint": "7b4aa5507e3b10566a93a224c1d75489f61e057942b692d9fc06e0608faaa256",
   "files": [
     {
@@ -186,6 +186,13 @@
       "blob": "c700c0bf20711227b2d0e76ceee4a981b5cdd128"
     },
     {
+      "path": ".github/workflows/windows-exact-artifact-preflight.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "3272c13c643d2493ead1231520ac70f9d7155239"
+    },
+    {
       "path": ".github/workflows/windows-only-publisher-preflight.yml",
       "role": "workflow",
       "purpose": "GitHub Actions automation",
@@ -226,6 +233,13 @@
       "purpose": "machine-readable configuration",
       "certainty": "rule",
       "blob": "f0884dc66631eafa05148d444eb8cbb2d47ea640"
+    },
+    {
+      "path": ".michelslab/qa-intents/windows-artifacts.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "a79d4229105fe5172ab4d7c3a884beef059642d7"
     },
     {
       "path": ".michelslab/release-intents/life-android-v023.txt",
