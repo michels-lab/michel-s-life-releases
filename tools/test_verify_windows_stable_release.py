@@ -85,11 +85,14 @@ class SplitChannels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"startup brand"):v.validate_provenance(p,files,34,version)
         p["native_startup_brand_capture_sha256"]="a"*64
         if version=="3.0.239":
-            with self.assertRaisesRegex(ValueError,"horizontal startup compact evidence"):v.validate_provenance(p,files,34,version)
-            p["native_startup_brand_layout"]="horizontal-v2"
-            p["native_startup_brand_compact_capture_sha256"]="a"*64
-            with self.assertRaisesRegex(ValueError,"horizontal startup compact evidence"):v.validate_provenance(p,files,34,version)
+            with self.assertRaisesRegex(ValueError,"bilingual horizontal startup evidence"):v.validate_provenance(p,files,34,version)
+            p["native_startup_brand_layout"]="horizontal-v3-equal"
+            p["native_startup_languages"]=["en","es"]
             p["native_startup_brand_compact_capture_sha256"]="b"*64
+            p["native_startup_brand_spanish_capture_sha256"]="c"*64
+            p["native_startup_brand_spanish_compact_capture_sha256"]="a"*64
+            with self.assertRaisesRegex(ValueError,"bilingual horizontal startup evidence"):v.validate_provenance(p,files,34,version)
+            p["native_startup_brand_spanish_compact_capture_sha256"]="d"*64
         with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
         p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
         with self.assertRaisesRegex(ValueError,"restart provenance missing"):v.validate_provenance(p,files,34,version)

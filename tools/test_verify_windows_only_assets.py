@@ -638,26 +638,45 @@ class HorizontalWindowsTests(RecoveryWindowsTests):
         super().setUp()
         from PIL import Image,ImageDraw
         f=self.f
-        for key,filename,width,height in (("startup_brand_capture","windows-startup-brand.png",1000,700),
-                ("startup_brand_compact_capture","windows-startup-brand-compact.png",800,600)):
+        f.manifest["startup_metrics"].update(installLanguage="en",developerCredit="Developed by",
+            startupBrandDpi=96,startupCompactBrandDpi=96)
+        f.manifest["startup_spanish_metrics"]={**f.manifest["startup_metrics"],
+            "installLanguage":"es","developerCredit":"Desarrollado por"}
+        for key,filename,width,height,lang in (
+                ("startup_brand_capture","windows-startup-brand.png",1000,700,"en"),
+                ("startup_brand_compact_capture","windows-startup-brand-compact.png",800,600,"en"),
+                ("startup_brand_spanish_capture","windows-startup-brand-es.png",1000,700,"es"),
+                ("startup_brand_spanish_compact_capture","windows-startup-brand-es-compact.png",800,600,"es")):
             im=Image.new("RGB",(width,height),(5,8,22));draw=ImageDraw.Draw(im)
-            cy=(height-218)/2+80
-            for center,side in ((width/2-92,160),(width/2+100,144)):
-                x=int(center-side/2);y=int(cy-side/2)
+            top=(height-218)/2;cy=top+80
+            for center in (width/2-96,width/2+96):
+                x=int(center-80);y=int(cy-80)
                 for n in range(32):
-                    draw.rectangle((x+2*n,y,x+2*n+1,y+side-1), fill=(120+n,180+n,230))
+                    draw.rectangle((x+2*n,y,x+2*n+1,y+159),fill=(120+n,180+n,230))
+            draw.text((int(width/2+20),int(top+205)), "Developed by" if lang=="en" else "Desarrollado por",fill=(192,204,227))
             path=f.visual/filename;im.save(path,compress_level=0)
-            f.manifest[key]=dict(path=filename,layout="horizontal-v2",dpi=96,capture_method="native-composited-screen",width=width,height=height,sha256=sha(path))
+            f.manifest[key]=dict(path=filename,layout="horizontal-v3-equal",language=lang,dpi=96,
+                capture_method="native-composited-screen",width=width,height=height,sha256=sha(path))
         f.write_manifest()
     def test_horizontal_requires_both_actual_surfaces(self):
         f=self.f
-        original=f.manifest.pop("startup_brand_compact_capture");f.write_manifest()
-        with self.assertRaisesRegex(ValueError,"horizontal startup capture identity"):self.run_recovery()
-        f.manifest["startup_brand_compact_capture"]=original;f.write_manifest()
-        self.run_recovery()
+        for key in ("startup_brand_compact_capture","startup_brand_spanish_capture","startup_brand_spanish_compact_capture"):
+            original=f.manifest.pop(key);f.write_manifest()
+            with self.assertRaisesRegex(ValueError,"horizontal startup capture identity"):self.run_recovery()
+            f.manifest[key]=original
+        f.write_manifest();self.run_recovery()
         p=json.loads((f.dist/"release-provenance.json").read_text())
-        self.assertEqual(p["native_startup_brand_layout"],"horizontal-v2")
-        self.assertEqual(p["native_startup_brand_compact_capture_sha256"],original["sha256"])
+        self.assertEqual(p["native_startup_brand_layout"],"horizontal-v3-equal")
+        self.assertEqual(p["native_startup_languages"],["en","es"])
+        for suffix in ("compact","spanish","spanish_compact"):
+            self.assertEqual(p["native_startup_brand_"+suffix+"_capture_sha256"],
+                             f.manifest["startup_brand_"+suffix+"_capture"]["sha256"])
+    def test_wrong_language_metadata_rejected(self):
+        f=self.f;f.manifest["startup_spanish_metrics"]["developerCredit"]="Developed by";f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"native installer language"):self.run_recovery()
+    def test_old_layout_rejected(self):
+        f=self.f;f.manifest["startup_brand_capture"]["layout"]="horizontal-v2";f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"horizontal startup capture identity"):self.run_recovery()
     def test_old_vertical_or_missing_logo_rejected(self):
         from PIL import Image,ImageDraw
         f=self.f;cap=f.manifest["startup_brand_compact_capture"]
@@ -667,6 +686,14 @@ class HorizontalWindowsTests(RecoveryWindowsTests):
         draw.rectangle((377,340,420,383),fill=(100,120,230))
         im.save(path,compress_level=0);cap["sha256"]=sha(path);f.write_manifest()
         with self.assertRaisesRegex(ValueError,"horizontal startup mark absent"):self.run_recovery()
+    def test_absent_credit_rejected(self):
+        from PIL import Image,ImageDraw
+        f=self.f;cap=f.manifest["startup_brand_spanish_compact_capture"];path=f.visual/cap["path"]
+        with Image.open(path) as source:im=source.copy()
+        top=(cap["height"]-218)/2
+        ImageDraw.Draw(im).rectangle((cap["width"]//2,int(top+202),cap["width"]//2+188,int(top+224)),fill=(5,8,22))
+        im.save(path,compress_level=0);cap["sha256"]=sha(path);f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"localized startup credit missing"):self.run_recovery()
 
 if __name__=="__main__":
     unittest.main()

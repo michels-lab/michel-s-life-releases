@@ -117,8 +117,12 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
     if evidence_at_least(version,"3.0.238"):
         require(HEX64.fullmatch(str(p.get("native_startup_brand_capture_sha256",""))),"startup brand evidence digest missing")
         if evidence_at_least(version,"3.0.239"):
-            require(p.get("native_startup_brand_layout")=="horizontal-v2" and HEX64.fullmatch(str(p.get("native_startup_brand_compact_capture_sha256","")))
-                    and p["native_startup_brand_compact_capture_sha256"]!=p["native_startup_brand_capture_sha256"],"horizontal startup compact evidence missing or duplicate")
+            startup_hashes=[p.get("native_startup_brand_"+slot+"capture_sha256","")
+                            for slot in ("","compact_","spanish_","spanish_compact_")]
+            require(p.get("native_startup_brand_layout")=="horizontal-v3-equal"
+                    and p.get("native_startup_languages")==["en","es"]
+                    and all(isinstance(h,str) and HEX64.fullmatch(h) for h in startup_hashes)
+                    and len(set(startup_hashes))==4,"bilingual horizontal startup evidence missing or duplicate")
         require(p.get("native_recovery_checks")==sorted(RECOVERY_CHECKS),"native recovery checkpoints missing or invalid")
         restart=verify_recovery_restart(p.get("native_recovery_restart"))
         verify_interruption(p.get("native_interruption"),restart["first_pid"])
