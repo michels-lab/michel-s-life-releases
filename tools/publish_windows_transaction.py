@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+from urllib.parse import quote
 
 from verify_windows_stable_release import android_feed, api, catalog, model, select_windows
 from verify_windows_only_assets import UPGRADE_PINS, require
@@ -104,9 +106,33 @@ class GitHub:
         return json.loads(p.stdout)
     def upload(self, release_id, tag, path):
         # Explicit release ID prevents upload to any same-name replacement.
-        endpoint=f"https://uploads.github.com/repos/{REPO}/releases/{release_id}/assets?name={path.name}"
-        subprocess.run(["gh","api","--method","POST",endpoint,"-H","Content-Type: application/octet-stream",
-                        "--input",str(path)],check=True,stdout=subprocess.DEVNULL)
+        require(type(release_id) is int and release_id>0 and path.is_file() and not path.is_symlink(),
+                "invalid upload identity")
+        size=path.stat().st_size
+        require(0<size<2*1024**3,"invalid upload size")
+        endpoint=f"/repos/{REPO}/releases/{release_id}/assets?name={quote(path.name,safe='')}"
+        # Use the documented release-asset upload host directly. Stream the
+        # file, never put the token on argv or follow an untrusted redirect.
+        token=os.environ.get("GH_TOKEN")
+        require(bool(token),"missing destination token")
+        conn=http.client.HTTPSConnection("uploads.github.com",timeout=180)
+        try:
+            with path.open("rb") as stream:
+                conn.request("POST",endpoint,body=stream,headers={
+                    "Authorization":"Bearer "+token,"Content-Type":"application/octet-stream",
+                    "Content-Length":str(size),"Accept":"application/vnd.github+json",
+                    "User-Agent":"MichelsLife-verified-windows-publisher",
+                    "X-GitHub-Api-Version":"2022-11-28"})
+                response=conn.getresponse()
+                require(response.status==201,"release asset upload did not return HTTP 201")
+                raw=response.read(65537)
+                require(len(raw)<=65536,"oversized upload response")
+                asset=json.loads(raw)
+            require(asset.get("name")==path.name and asset.get("size")==size
+                    and asset.get("state")=="uploaded" and asset.get("digest")=="sha256:"+sha(path),
+                    "uploaded asset receipt differs from verified file")
+        finally:
+            conn.close()
     def download(self, tag, target):
         subprocess.run(["gh","release","download",tag,"--repo",REPO,"--dir",str(target),
                         "--pattern","*"],check=True)

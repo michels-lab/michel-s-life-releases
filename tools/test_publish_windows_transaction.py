@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch,MagicMock
 import publish_windows_transaction as p
 
 VERSION="3.0.239"
@@ -138,6 +138,26 @@ class Transactions(unittest.TestCase):
         self.gh.rows[0]["body"]="foreign"
         with self.assertRaisesRegex(ValueError,"exact transaction"):self.run_tx()
         self.assertEqual(self.gh.calls,[])
+    def test_transport_fixed_upload_host_stream_and_receipt(self):
+        file=self.dir/"AppBundle.zip"
+        response=MagicMock(status=201)
+        response.read.return_value=json.dumps(dict(name=file.name,size=file.stat().st_size,
+            state="uploaded",digest="sha256:"+p.sha(file))).encode()
+        conn=MagicMock()
+        conn.getresponse.return_value=response
+        def verify(method,path,body,headers):
+            self.assertEqual(method,"POST")
+            self.assertEqual(path,f"/repos/{p.REPO}/releases/11/assets?name=AppBundle.zip")
+            self.assertEqual(body.read(),file.read_bytes())
+            self.assertEqual(headers["Content-Length"],str(file.stat().st_size))
+            self.assertEqual(headers["Authorization"],"Bearer synthetic-only")
+        conn.request.side_effect=verify
+        with patch.dict(p.os.environ,{"GH_TOKEN":"synthetic-only"}),patch.object(p.http.client,"HTTPSConnection",return_value=conn) as transport:
+            p.GitHub().upload(11,TAG,file)
+            transport.assert_called_once_with("uploads.github.com",timeout=180)
+            conn.close.assert_called_once()
+            response.status=302
+            with self.assertRaisesRegex(ValueError,"HTTP 201"):p.GitHub().upload(11,TAG,file)
     def test_new_workflow_uses_transaction(self):
         root=Path(__file__).resolve().parents[1]
         wf=(root/".github/workflows/publish-life-windows-only-destination.yml").read_text()
