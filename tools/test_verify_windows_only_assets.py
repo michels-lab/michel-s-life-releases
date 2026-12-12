@@ -766,5 +766,31 @@ class ChapterPreparationTests(unittest.TestCase):
         for bad in (None,[],rows[:2],rows[::-1],rows+[rows[2]]):
             with self.assertRaises(ValueError):validate_setup_timings(bad)
 
+class AutomaticClosePreparationTests(unittest.TestCase):
+    def test_242_requires_both_running_paths_and_no_foreign_close(self):
+        import copy
+        from verify_windows_only_assets import validate_auto_close_timings,AUTO_CLOSE_CHECKS
+        self.assertEqual(UPGRADE_PINS["3.0.242"],("3.0.241","v3.0.241",
+            "c1ee028b50324899e1a7141ec5594d224bac353e9150cd3b85d039919efe0163"))
+        self.assertEqual(PRIOR_EXE_PINS["3.0.242"],"5443682c9c4401dda984feeec6776cd29e2c6faebce76791a3e96d17124ea2e2")
+        self.assertEqual(len(AUTO_CLOSE_CHECKS),2)
+        begin="MLV_PREPARE_BEGIN";clear="MLV_PREPARE_CLEAR_EXISTING";done="MLV_PREPARE_CLOSE_COMPLETED"
+        rows=[dict(label=label,exit_code=code,elapsed_ms=5000,prepare_markers=marks) for label,code,marks in [
+            ("predecessor",0,[begin,"MLV_PREPARE_CLEAR_ABSENT"]),
+            ("locked-target",7,[begin,"MLV_PREPARE_BLOCKED_LOCK"]),
+            ("candidate",0,[begin,clear]),("legacy-reinstall",0,[begin,clear]),
+            ("running-predecessor",0,[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",done,clear]),
+            ("running-candidate",0,[begin,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",done,clear])]]
+        self.assertEqual(validate_auto_close_timings(rows),rows)
+        for index,key,value in [(1,"prepare_markers",[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY","MLV_PREPARE_BLOCKED_LOCK"]),
+                                (4,"prepare_markers",[begin,clear]),
+                                (5,"prepare_markers",[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",done,clear]),
+                                (5,"exit_code",7),(4,"elapsed_ms",120001),(5,"elapsed_ms",True)]:
+            bad=copy.deepcopy(rows);bad[index][key]=value
+            with self.subTest(index=index,key=key,value=value),self.assertRaises(ValueError):
+                validate_auto_close_timings(bad)
+        for bad in (rows[:3],rows[:-1],rows[::-1],rows+[rows[-1]]):
+            with self.assertRaises(ValueError):validate_auto_close_timings(bad)
+
 if __name__=="__main__":
     unittest.main()

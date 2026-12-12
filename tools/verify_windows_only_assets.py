@@ -26,12 +26,15 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.240": ("3.0.239", "v3.0.239",
                             "e798592a1d2948bbfca592fa293355e5e95f71172d1c5febfcf3cd4d4ea4d0b6"),
                 "3.0.241": ("3.0.240", "v3.0.240",
-                            "3dc4e2a7bb107c558eca0e4c007e3d22a57a6c2348745d5130c882e005c75e8e")}
+                            "3dc4e2a7bb107c558eca0e4c007e3d22a57a6c2348745d5130c882e005c75e8e"),
+                "3.0.242": ("3.0.241", "v3.0.241",
+                            "c1ee028b50324899e1a7141ec5594d224bac353e9150cd3b85d039919efe0163")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
                   "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7",
                   "3.0.240": "3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5",
-                  "3.0.241": "1f881300740b224f9dbb97b93214574bf4cf74d96a266ae46718e40dc23f7859"}
+                  "3.0.241": "1f881300740b224f9dbb97b93214574bf4cf74d96a266ae46718e40dc23f7859",
+                  "3.0.242": "5443682c9c4401dda984feeec6776cd29e2c6faebce76791a3e96d17124ea2e2"}
 
 RUNTIME_REPAIR_FLAGS = (
     "same_length_corruption","missing_focus_script","exact_index_restored",
@@ -48,6 +51,31 @@ def validate_runtime_repair(receipt):
     return receipt
 
 CHAPTER_CHECKS = {"native-chapter-decoded-art-retained-wide", "native-chapter-decoded-art-retained-compact"}
+
+AUTO_CLOSE_CHECKS = {"running-predecessor-closed-automatically-without-force",
+                     "running-candidate-verified-checkpoint-close"}
+
+def validate_auto_close_timings(samples):
+    """Require actual running app shutdown observations, separate from closed-path proof."""
+    begin="MLV_PREPARE_BEGIN"
+    clear="MLV_PREPARE_CLEAR_EXISTING"
+    blocked="MLV_PREPARE_BLOCKED_LOCK"
+    completed="MLV_PREPARE_CLOSE_COMPLETED"
+    expected=[
+        ("predecessor",0,120000,[begin,"MLV_PREPARE_CLEAR_ABSENT"]),
+        ("locked-target",7,30000,[begin,blocked]),
+        ("candidate",0,120000,[begin,clear]),
+        ("legacy-reinstall",0,120000,[begin,clear]),
+        ("running-predecessor",0,120000,[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",completed,clear]),
+        ("running-candidate",0,120000,[begin,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",completed,clear]),
+    ]
+    require(isinstance(samples,list) and len(samples)==len(expected),"automatic-close timing inventory missing")
+    for row,(label,code,limit,markers) in zip(samples,expected):
+        require(isinstance(row,dict) and set(row)=={"label","elapsed_ms","exit_code","prepare_markers"}
+                and row["label"]==label and type(row["elapsed_ms"]) is int and 0<row["elapsed_ms"]<=limit
+                and type(row["exit_code"]) is int and row["exit_code"]==code
+                and row["prepare_markers"]==markers,"invalid automatic-close timing: "+label)
+    return samples
 
 def validate_setup_timings(samples):
     require(isinstance(samples,list) and len(samples)==3, "installer preparation timing evidence missing")
@@ -598,7 +626,12 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         extra["installed_runtime_repair"]=repair
     if evidence_at_least(version,"3.0.241"):
         required.add("locked-target-rejected-before-copy")
-        extra["installed_setup_timings"]=validate_setup_timings(migration.get("setup_timings"))
+        if evidence_at_least(version,"3.0.242"):
+            required |= AUTO_CLOSE_CHECKS
+            extra["installed_setup_timings"]=validate_auto_close_timings(migration.get("setup_timings"))
+            extra["installed_auto_close_checks"]=sorted(AUTO_CLOSE_CHECKS)
+        else:
+            extra["installed_setup_timings"]=validate_setup_timings(migration.get("setup_timings"))
         extra["native_chapter_checks"]=sorted(CHAPTER_CHECKS)
     upgrade_checks = migration.get("checks")
     require(isinstance(upgrade_checks,list) and len(upgrade_checks)==len(required) and
