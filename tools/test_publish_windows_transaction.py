@@ -22,8 +22,16 @@ class Fake:
         self.calls=[]
         self.fail_after=None
         self.android={}
+        self.hide_drafts=False
     def latest(self):return self.android
-    def releases(self):return copy.deepcopy(self.rows)
+    def releases(self):return copy.deepcopy([r for r in self.rows if not (self.hide_drafts and r["draft"])])
+    def tag_owner(self, tag):
+        rows=[r for r in self.rows if r["tag_name"]==tag]
+        return rows[0]["id"] if rows else None
+    def rebind(self,release_id,body):
+        self.calls.append(("rebind",release_id))
+        row=next(r for r in self.rows if r["id"]==release_id)
+        row["body"]=body
     def by_id(self, release_id):
         return copy.deepcopy(next(r for r in self.rows if r["id"]==release_id))
     def require_absent(self, tag):self.calls.append(("absent",tag))
@@ -37,11 +45,11 @@ class Fake:
         self.calls.append(("upload",path.name))
         if self.fail_after is not None and len(self.rows[0]["assets"])>=self.fail_after:
             raise RuntimeError("synthetic interrupted upload")
-        self.rows[0]["assets"].append({"name":path.name,"size":path.stat().st_size,
+        self.rows[0]["assets"].append({"id":100+len(self.rows[0]["assets"]),"name":path.name,"size":path.stat().st_size,
             "digest":"sha256:"+p.sha(path),"state":"uploaded",
             "browser_download_url":f"https://github.com/{p.REPO}/releases/download/{TAG}/{path.name}"})
-    def download(self, tag, target):
-        self.calls.append(("download",tag))
+    def download(self, row, target):
+        self.calls.append(("download",row["tag_name"]))
         for asset in self.rows[0]["assets"]:
             shutil.copyfile(self.dir/asset["name"],target/asset["name"])
     def publish(self, release_id):
@@ -62,13 +70,13 @@ class Transactions(unittest.TestCase):
         (self.dir/"AppBundle.zip").write_text("bundle")
         (self.dir/"michels_life_icon.ico").write_text("icon")
         (self.dir/"release-provenance.json").write_text(json.dumps(dict(source_repo=p.SOURCE,
-             source_sha=SHA,source_run=17,publisher_run=19,windows_version=VERSION)))
+             source_sha=SHA,source_run=17,publisher_run=19,windows_version=VERSION),indent=2)+"\n")
         self.gh=Fake(self.dir)
         self.guard=patch.object(p,"android_feed",side_effect=lambda latest: None if latest=={} else (_ for _ in ()).throw(ValueError("Android moved")))
         self.guard.start()
         self.addCleanup(self.guard.stop)
-    def run_tx(self, notes=NOTES, run=19):
-        return p.execute(self.gh,self.dir,notes,VERSION,SHA,17,run)
+    def run_tx(self, notes=NOTES, run=19, recovery=None):
+        return p.execute(self.gh,self.dir,notes,VERSION,SHA,17,run,recovery)
     def interrupt(self):
         self.gh.fail_after=3
         with self.assertRaisesRegex(RuntimeError,"interrupted"):self.run_tx()
@@ -82,6 +90,62 @@ class Transactions(unittest.TestCase):
         self.assertEqual(uploaded,set(p.expected_files(self.dir,VERSION))-existing)
         self.assertFalse(self.gh.rows[0]["draft"])
         self.assertNotIn(("create",TAG),self.gh.calls)
+    def test_actual_catalog_lag_draft_id_is_authority(self):
+        self.gh.hide_drafts=True
+        self.run_tx()
+        self.assertFalse(self.gh.rows[0]["draft"])
+        self.assertEqual(sum(k=="create" for k,_ in self.gh.calls),1)
+    def empty_recovery(self):
+        self.gh.fail_after=0
+        with self.assertRaisesRegex(RuntimeError,"interrupted"):self.run_tx()
+        self.gh.fail_after=None
+        marker=self.gh.rows[0]["body"].split("michelslife-windows-transaction:")[1].split(" ")[0]
+        path=self.dir/"release-provenance.json"
+        prior=json.loads(path.read_text())
+        prior["publisher_run"]=20
+        path.write_text(json.dumps(prior,indent=2)+"\n")
+        self.gh.calls.clear()
+        return dict(draft_id=11,previous_publisher_run=19,previous_intent_sha="c"*40,previous_marker=marker)
+    def test_empty_failed_draft_explicit_rebind_preserves_id_and_assets(self):
+        recovery=self.empty_recovery()
+        self.gh.hide_drafts=True
+        self.run_tx(run=20,recovery=recovery)
+        self.assertEqual(self.gh.rows[0]["id"],11)
+        self.assertEqual(self.gh.calls[0],("rebind",11))
+        self.assertEqual(len(self.gh.rows[0]["assets"]),9)
+        self.assertFalse(self.gh.rows[0]["draft"])
+        self.gh.calls.clear()
+        self.run_tx(run=20,recovery=recovery)
+        self.assertEqual(self.gh.calls,[("download",TAG)])
+    def test_rebind_rejects_wrong_marker_or_nonempty_draft(self):
+        recovery=self.empty_recovery()
+        with self.assertRaisesRegex(ValueError,"marker"):
+            self.run_tx(run=20,recovery={**recovery,"previous_marker":"0"*64})
+        self.assertEqual(self.gh.calls,[])
+        self.gh.upload(11,TAG,self.dir/"AppBundle.zip")
+        self.gh.calls.clear()
+        with self.assertRaisesRegex(ValueError,"empty private draft"):
+            self.run_tx(run=20,recovery=recovery)
+        self.assertEqual(self.gh.calls,[])
+    def test_id_endpoint_does_not_ignore_conflicting_tag(self):
+        self.gh.hide_drafts=True
+        self.gh.tag_owner=lambda tag:999
+        with self.assertRaisesRegex(ValueError,"identity changed"):self.run_tx()
+        self.assertFalse(any(k=="upload" for k,_ in self.gh.calls))
+    def test_recovery_requires_exact_previous_failed_source(self):
+        recovery=self.empty_recovery()
+        old=dict(schema="michelslab.windows-only-stable-destination-intent.v1",stable_only=True,
+                 windows_version=VERSION,source_sha=SHA,source_run=17,preserve_android_latest="v3.0.235-android-v0.2.24")
+        run=dict(head_sha="c"*40,head_branch="main",event="push",
+                 name="Publish verified Windows-only Michel's Life (destination-owned)",status="completed",conclusion="failure")
+        blob=dict(encoding="base64",content=p.base64.b64encode(json.dumps(old).encode()).decode())
+        with patch.object(p,"api",side_effect=[run,blob]):
+            self.assertEqual(p.validate_recovery_intent(recovery,VERSION,SHA,17,20),recovery)
+        with patch.object(p,"api",return_value={**run,"conclusion":"success"}),self.assertRaisesRegex(ValueError,"unsuccessfully"):
+            p.validate_recovery_intent(recovery,VERSION,SHA,17,20)
+        blob["content"]=p.base64.b64encode(json.dumps({**old,"source_sha":"a"*40}).encode()).decode()
+        with patch.object(p,"api",side_effect=[run,blob]),self.assertRaisesRegex(ValueError,"approved source"):
+            p.validate_recovery_intent(recovery,VERSION,SHA,17,20)
     def test_completed_retry_is_read_only(self):
         self.run_tx()
         self.gh.calls.clear()
