@@ -28,13 +28,16 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.241": ("3.0.240", "v3.0.240",
                             "3dc4e2a7bb107c558eca0e4c007e3d22a57a6c2348745d5130c882e005c75e8e"),
                 "3.0.242": ("3.0.241", "v3.0.241",
-                            "c1ee028b50324899e1a7141ec5594d224bac353e9150cd3b85d039919efe0163")}
+                            "c1ee028b50324899e1a7141ec5594d224bac353e9150cd3b85d039919efe0163"),
+                "3.0.243": ("3.0.242","v3.0.242",
+                            "af14576d3994c4c2095c3d6b6a6b012144c4b9607545465a476ae42a4d90e18e")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
                   "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7",
                   "3.0.240": "3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5",
                   "3.0.241": "1f881300740b224f9dbb97b93214574bf4cf74d96a266ae46718e40dc23f7859",
-                  "3.0.242": "5443682c9c4401dda984feeec6776cd29e2c6faebce76791a3e96d17124ea2e2"}
+                  "3.0.242": "5443682c9c4401dda984feeec6776cd29e2c6faebce76791a3e96d17124ea2e2",
+                  "3.0.243": "9ab887c69240147c8a856e22c586101bd4a26e0611aa747a276d6913671113e1"}
 
 RUNTIME_REPAIR_FLAGS = (
     "same_length_corruption","missing_focus_script","exact_index_restored",
@@ -56,18 +59,30 @@ AUTO_CLOSE_CHECKS = {"running-predecessor-closed-automatically-without-force",
                      "running-candidate-verified-checkpoint-close",
                      "delayed-image-release-waited-without-force"}
 
-def validate_auto_close_timings(samples):
+ALARM_LAYOUT_CHECKS = {"native-alarm-schedule-list-audio-stop-without-scroll-wide",
+                       "native-alarm-schedule-list-audio-stop-without-scroll-compact",
+                       "native-focus-completion-bilingual-dpi-text-and-control-fit",
+                       "native-focus-completion-does-not-cover-active-mini",
+                       "native-alarm-catalog-damaged-neighbor-previous-export"}
+
+def auto_close_checks(version):
+    return AUTO_CLOSE_CHECKS | ({"running-predecessor-verified-checkpoint-close"} if evidence_at_least(version,"3.0.243") else set())
+
+def validate_auto_close_timings(samples,version="3.0.242"):
     """Require actual running app shutdown observations, separate from closed-path proof."""
     begin="MLV_PREPARE_BEGIN"
     clear="MLV_PREPARE_CLEAR_EXISTING"
     blocked="MLV_PREPARE_BLOCKED_LOCK"
     completed="MLV_PREPARE_CLOSE_COMPLETED"
+    cooperative=evidence_at_least(version,"3.0.243")
+    reinstall="predecessor-reinstall" if cooperative else "legacy-reinstall"
+    prior_marker="MLV_PREPARE_CLOSE_REQUESTED_VERIFIED" if cooperative else "MLV_PREPARE_CLOSE_REQUESTED_LEGACY"
     expected=[
         ("predecessor",0,120000,[begin,"MLV_PREPARE_CLEAR_ABSENT"]),
         ("locked-target",7,30000,[begin,blocked]),
         ("candidate",0,120000,[begin,clear]),
-        ("legacy-reinstall",0,120000,[begin,clear]),
-        ("running-predecessor",0,120000,[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",completed,clear]),
+        (reinstall,0,120000,[begin,clear]),
+        ("running-predecessor",0,120000,[begin,prior_marker,completed,clear]),
         ("running-candidate",0,120000,[begin,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",completed,"MLV_PREPARE_CLOSE_RELEASE_WAIT",clear]),
     ]
     require(isinstance(samples,list) and len(samples)==len(expected),"automatic-close timing inventory missing")
@@ -508,6 +523,8 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         required_checks |= OWNER_POLISH_CHECKS | RECOVERY_CHECKS | {MINI_COMMAND_CHECK,PALETTE_TEMPORAL_CHECK}
     if evidence_at_least(version,"3.0.241"):
         required_checks |= CHAPTER_CHECKS
+    if evidence_at_least(version,"3.0.243"):
+        required_checks |= ALARM_LAYOUT_CHECKS
     # Newer pinned versions must retain the complete exact checkpoint set.
     allowed_sets=[required_checks]
     require(isinstance(checks,list) and all(isinstance(check,str) for check in checks)
@@ -634,12 +651,14 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     if evidence_at_least(version,"3.0.241"):
         required.add("locked-target-rejected-before-copy")
         if evidence_at_least(version,"3.0.242"):
-            required |= AUTO_CLOSE_CHECKS
-            extra["installed_setup_timings"]=validate_auto_close_timings(migration.get("setup_timings"))
-            extra["installed_auto_close_checks"]=sorted(AUTO_CLOSE_CHECKS)
+            required |= auto_close_checks(version)
+            extra["installed_setup_timings"]=validate_auto_close_timings(migration.get("setup_timings"),version)
+            extra["installed_auto_close_checks"]=sorted(auto_close_checks(version))
         else:
             extra["installed_setup_timings"]=validate_setup_timings(migration.get("setup_timings"))
         extra["native_chapter_checks"]=sorted(CHAPTER_CHECKS)
+    if evidence_at_least(version,"3.0.243"):
+        extra["native_alarm_layout_checks"]=sorted(ALARM_LAYOUT_CHECKS)
     upgrade_checks = migration.get("checks")
     require(isinstance(upgrade_checks,list) and len(upgrade_checks)==len(required) and
             all(isinstance(check,str) for check in upgrade_checks) and set(upgrade_checks)==required,
