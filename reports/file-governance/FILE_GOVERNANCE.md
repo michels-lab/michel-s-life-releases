@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 88; classified: 83; readable documents: 8; above read cap: 0; findings: 19.
+Tracked: 89; classified: 84; readable documents: 8; above read cap: 0; findings: 20.
 
 ## File roles
 
@@ -18,7 +18,7 @@ Tracked: 88; classified: 83; readable documents: 8; above read cap: 0; findings:
 | index | 1 |
 | source | 8 |
 | test | 13 |
-| unknown | 19 |
+| unknown | 20 |
 | workflow | 25 |
 
 ## Findings (human review required)
@@ -42,6 +42,7 @@ Tracked: 88; classified: 83; readable documents: 8; above read cap: 0; findings:
 - **REVIEW / UNKNOWN_PURPOSE** .michelslab/release-intents/windows-only-v3.0.237.txt: No reliable purpose category from path. Next: Declare role after reviewing usage (ID 0e2d0b5393abd8e6)
 - **REVIEW / UNKNOWN_PURPOSE** .michelslab/release-intents/windows-only-v3.0.238.txt: No reliable purpose category from path. Next: Declare role after reviewing usage (ID 44e9c056c02f6bfa)
 - **REVIEW / UNKNOWN_PURPOSE** .michelslab/release-intents/windows-only-v3.0.239.txt: No reliable purpose category from path. Next: Declare role after reviewing usage (ID f77dba9cb8b2ac02)
+- **REVIEW / UNKNOWN_PURPOSE** .michelslab/release-intents/windows-only-v3.0.240.txt: No reliable purpose category from path. Next: Declare role after reviewing usage (ID 41e50276fb23cee8)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.
