@@ -369,6 +369,8 @@ class NextWindowsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"manifest digest mismatch"):self.run_next()
 
 class RecoveryWindowsTests(unittest.TestCase):
+    version="3.0.238"
+    prior="3.0.237"
     def setUp(self):
         self.base=NextWindowsTests("test_next_exact_and_previous_still_supported")
         self.base.setUp()
@@ -376,7 +378,7 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f=self.base.f
         f=self.f
         for kind in ("Setup-","Portable-",""):
-            old=f"MichelsLife-{kind}v3.0.237.exe";new=f"MichelsLife-{kind}v3.0.238.exe"
+            old=f"MichelsLife-{kind}v3.0.237.exe";new=f"MichelsLife-{kind}v{self.version}.exe"
             (f.windows/old).rename(f.windows/new)
             (f.windows/(old+".sha256")).unlink()
             (f.windows/(new+".sha256")).write_text(f"{sha(f.windows/new)}  {new}\n")
@@ -398,9 +400,9 @@ class RecoveryWindowsTests(unittest.TestCase):
         brand=f.visual/"windows-startup-brand.png";im.save(brand,compress_level=0)
         f.manifest["startup_brand_capture"]=dict(path=brand.name,capture_method="native-composited-screen",width=640,height=480,sha256=sha(brand))
         f.write_manifest()
-        f.migration.update(from_version="3.0.237",prior_release_tag="v3.0.237",to_version="3.0.238",
-                           prior_setup_sha256=UPGRADE_PINS["3.0.238"][2])
-        self.base.sample(self.base.prior,PRIOR_EXE_PINS["3.0.238"])
+        f.migration.update(from_version=self.prior,prior_release_tag="v"+self.prior,to_version=self.version,
+                           prior_setup_sha256=UPGRADE_PINS[self.version][2])
+        self.base.sample(self.base.prior,PRIOR_EXE_PINS[self.version])
         f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)
         f.migration.update(stage="complete",candidate_portable_sha256=f.manifest["installed_executable_sha256"])
         f.write_migration()
@@ -409,11 +411,11 @@ class RecoveryWindowsTests(unittest.TestCase):
                         pid=123,updated_utc="2026-12-10T14:00:00.1234567Z")
         self.stage_path.write_text(json.dumps(self.stage))
     def run_recovery(self):
-        f=self.f;verify(f.windows,f.visual,f.upgrade,f.dist,"3.0.238",SHA,123,ANDROID)
+        f=self.f;verify(f.windows,f.visual,f.upgrade,f.dist,self.version,SHA,123,ANDROID)
     def test_exact_recovery_candidate(self):
         self.run_recovery()
         p=json.loads((self.f.dist/"release-provenance.json").read_text())
-        self.assertEqual(p["upgrade_from_public_tag"],"v3.0.237")
+        self.assertEqual(p["upgrade_from_public_tag"],"v"+self.prior)
         self.assertEqual(p["native_recovery_checks"],sorted(RECOVERY_CHECKS))
         self.assertEqual(p["native_recovery_restart"],self.f.manifest["recovery_restart"])
         self.assertEqual(p["native_interruption"],self.f.manifest["interruption"])
@@ -628,6 +630,43 @@ class RecoveryWindowsTests(unittest.TestCase):
         self.f.migration["prior_startup_frame_sha256"]=sha(self.base.prior)
         self.f.write_migration()
         with self.assertRaisesRegex(ValueError,"executable"):self.run_recovery()
+
+class HorizontalWindowsTests(RecoveryWindowsTests):
+    version="3.0.239"
+    prior="3.0.238"
+    def setUp(self):
+        super().setUp()
+        from PIL import Image,ImageDraw
+        f=self.f
+        for key,filename,width,height in (("startup_brand_capture","windows-startup-brand.png",1000,700),
+                ("startup_brand_compact_capture","windows-startup-brand-compact.png",800,600)):
+            im=Image.new("RGB",(width,height),(5,8,22));draw=ImageDraw.Draw(im)
+            cy=(height-218)/2+80
+            for center,side in ((width/2-92,160),(width/2+100,144)):
+                x=int(center-side/2);y=int(cy-side/2)
+                for n in range(32):
+                    draw.rectangle((x+2*n,y,x+2*n+1,y+side-1), fill=(120+n,180+n,230))
+            path=f.visual/filename;im.save(path,compress_level=0)
+            f.manifest[key]=dict(path=filename,layout="horizontal-v2",dpi=96,capture_method="native-composited-screen",width=width,height=height,sha256=sha(path))
+        f.write_manifest()
+    def test_horizontal_requires_both_actual_surfaces(self):
+        f=self.f
+        original=f.manifest.pop("startup_brand_compact_capture");f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"horizontal startup capture identity"):self.run_recovery()
+        f.manifest["startup_brand_compact_capture"]=original;f.write_manifest()
+        self.run_recovery()
+        p=json.loads((f.dist/"release-provenance.json").read_text())
+        self.assertEqual(p["native_startup_brand_layout"],"horizontal-v2")
+        self.assertEqual(p["native_startup_brand_compact_capture_sha256"],original["sha256"])
+    def test_old_vertical_or_missing_logo_rejected(self):
+        from PIL import Image,ImageDraw
+        f=self.f;cap=f.manifest["startup_brand_compact_capture"]
+        path=f.visual/cap["path"]
+        im=Image.new("RGB",(cap["width"],cap["height"]),(5,8,22))
+        draw=ImageDraw.Draw(im);draw.rectangle((350,200,438,288),fill=(120,180,230))
+        draw.rectangle((377,340,420,383),fill=(100,120,230))
+        im.save(path,compress_level=0);cap["sha256"]=sha(path);f.write_manifest()
+        with self.assertRaisesRegex(ValueError,"horizontal startup mark absent"):self.run_recovery()
 
 if __name__=="__main__":
     unittest.main()

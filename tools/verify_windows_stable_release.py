@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption,validate_palette_temporal_metrics
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,evidence_at_least,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption,validate_palette_temporal_metrics
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -111,11 +111,14 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
     require(p.get("installed_executable_sha256")==files[f"MichelsLife-Portable-v{version}.exe"],"installed payload mismatch")
     for key in ("native_visual_manifest_sha256","installed_upgrade_manifest_sha256","native_display_preflight_sha256"):
         require(HEX64.fullmatch(str(p.get(key,""))),"missing native evidence digest")
-    if version in ("3.0.237","3.0.238"):
+    if evidence_at_least(version,"3.0.237"):
         for key in NEXT_EVIDENCE_DIGESTS:
             require(HEX64.fullmatch(str(p.get(key,""))),"missing startup/mini evidence digest: "+key)
-    if version=="3.0.238":
+    if evidence_at_least(version,"3.0.238"):
         require(HEX64.fullmatch(str(p.get("native_startup_brand_capture_sha256",""))),"startup brand evidence digest missing")
+        if evidence_at_least(version,"3.0.239"):
+            require(p.get("native_startup_brand_layout")=="horizontal-v2" and HEX64.fullmatch(str(p.get("native_startup_brand_compact_capture_sha256","")))
+                    and p["native_startup_brand_compact_capture_sha256"]!=p["native_startup_brand_capture_sha256"],"horizontal startup compact evidence missing or duplicate")
         require(p.get("native_recovery_checks")==sorted(RECOVERY_CHECKS),"native recovery checkpoints missing or invalid")
         restart=verify_recovery_restart(p.get("native_recovery_restart"))
         verify_interruption(p.get("native_interruption"),restart["first_pid"])
@@ -150,13 +153,13 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
         matching=[j for j in jobs if j.get("name")==name]
         require(len(matching)==1 and matching[0].get("conclusion")=="success"
                 and matching[0].get("status")=="completed","missing or unsuccessful native job: "+name)
-        if version=="3.0.238" and name=="installed-windows / native-visual":
+        if evidence_at_least(version,"3.0.238") and name=="installed-windows / native-visual":
             steps=matching[0].get("steps")
             require(isinstance(steps,list),"missing Windows PowerShell process tree regression step inventory")
             step=[s for s in steps if isinstance(s,dict) and s.get("name")==PROCESS_TREE_STEP]
             require(len(step)==1 and step[0].get("status")=="completed" and step[0].get("conclusion")=="success",
                     "missing or unsuccessful Windows PowerShell process tree regression step")
-        if version=="3.0.238" and name=="installed-windows / upgrade-existing-install":
+        if evidence_at_least(version,"3.0.238") and name=="installed-windows / upgrade-existing-install":
             steps=matching[0].get("steps")
             require(isinstance(steps,list),"missing phased installed upgrade step inventory")
             actual=[s for s in steps if isinstance(s,dict) and s.get("name") in UPGRADE_STEPS]
@@ -164,7 +167,7 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
                     all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
                     "missing, unordered or unsuccessful phased installed upgrade steps")
     checks=api(f"repos/{SOURCE}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
-    required=GATES+list(WINDOWS_238_GATES) if version=="3.0.238" else GATES
+    required=GATES+list(WINDOWS_238_GATES) if evidence_at_least(version,"3.0.238") else GATES
     for name in required:
         require(any(j.get("name")==name and j.get("head_sha")==sha and j.get("head_branch")=="main"
                     and j.get("event")=="push" and j.get("status")=="completed"
