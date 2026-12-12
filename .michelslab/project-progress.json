@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-product-progress-v1",
-  "as_of": "2026-12-10",
+  "as_of": "2026-12-11",
   "repository": "michels-lab/michel-s-life-releases",
   "scope": "Finite distribution acceptance route: official Windows v3.0.237 and preserved paired Android Direct v0.2.24, distinct from application development; exact provenance, independent delivery, owner/device acceptance and HEAD audit.",
   "state": "measured",
@@ -13,27 +13,27 @@
       "acceptance": "Validación de autorización, provenance y artefactos exactos Windows",
       "status": "verified",
       "evidence": [
-        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283013829"
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48926527744"
       ],
-      "detail": "Publisher job 148230259302: isolated intent, exact source, installed visual/upgrade and package checks."
+      "detail": "v3.0.239 verified 2026-12-12T03:43:30Z; exact publication and independent nine downloaded hashes; Android latest unchanged; no physical acceptance implied."
     },
     {
       "id": "D02",
       "acceptance": "Publicación estable Windows separada",
       "status": "verified",
       "evidence": [
-        "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237"
+        "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.239"
       ],
-      "detail": "2026-12-09T10:38:31Z; 9 public assets; neither draft nor prerelease."
+      "detail": "v3.0.239 verified 2026-12-12T03:43:30Z; exact publication and independent nine downloaded hashes; Android latest unchanged; no physical acceptance implied."
     },
     {
       "id": "D03",
       "acceptance": "Descarga y verificación independiente del Windows estable",
       "status": "verified",
       "evidence": [
-        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124"
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48926723575"
       ],
-      "detail": "Job 148231079093: VERIFIED_WINDOWS_STABLE v3.0.237; nine downloaded hashes, exact source/native/upgrade."
+      "detail": "v3.0.239 verified 2026-12-12T03:43:30Z; exact publication and independent nine downloaded hashes; Android latest unchanged; no physical acceptance implied."
     },
     {
       "id": "D04",
@@ -41,9 +41,9 @@
       "status": "verified",
       "evidence": [
         "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24",
-        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124"
+        "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48926723575"
       ],
-      "detail": "13 public assets; latest unchanged confirmed by independent Windows verifier and live API."
+      "detail": "v3.0.239 verified 2026-12-12T03:43:30Z; exact publication and independent nine downloaded hashes; Android latest unchanged; no physical acceptance implied."
     },
     {
       "id": "D05",
@@ -78,14 +78,17 @@
       "detail": "Independent API verification: run 48366048590 attempt 1 SUCCESS, audited c5c8d9c6603b063d13b83c9c38044149747ffe86, observed 17a788fc39a4012b5e83b1e6e97934ee22eea7d4, fingerprint equal, 81 tracked / 77 classified / 4 excluded; exact forward compare only five generated outputs. REPORT_ONLY_DRIFT_VERIFIED at observation, not future HEAD or product acceptance."
     }
   ],
-  "current_phase": "Windows 3.0.238 distribution #41 merged 2/2, 100 offline tests: strict alarm recovery and inactive account archive proof, exact six restart markers. Combined source #268 pending full installed QA. Stable 3.0.237 / Android Direct 0.2.24 unchanged.",
+  "current_phase": "Windows 3.0.239 final public and independently verified; Android 0.2.24 preserved; physical acceptance pending.",
   "source_report": "https://github.com/michels-lab/michel-s-life-releases/blob/main/docs/PROJECT_PROGRESS.md",
-  "source_merge_sha": "c5c8d9c6603b063d13b83c9c38044149747ffe86",
-  "latest_public_release": "v3.0.237",
-  "latest_public_release_url": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237",
+  "source_merge_sha": "53fc624be1a4f23fbfe479e8620cd16d1443ab3f",
+  "latest_public_release": "v3.0.239",
+  "latest_public_release_url": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.239",
   "latest_public_android_release": "v3.0.235-android-v0.2.24",
   "owner_acceptance": false,
   "evidence": [
+    "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.239",
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48926527744",
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48926723575",
     "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283013829",
     "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.237",
     "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48283245124",
@@ -102,8 +105,8 @@
     "Hosted synthetic upgrade is not physical owner acceptance.",
     "Android development remains suspended; preserve existing stable and do not dispatch new Android work."
   ],
-  "next_audit": "Verify source #266 exact CI, raw palette artifact and applicable #258/#108 acceptance before isolated release authorization. No publication intent.",
-  "note": "Independent distribution route; not the application's 53% (8/15). No new release, Android development, physical acceptance or paid service.",
+  "next_audit": "Physical Windows owner acceptance; Android APK fresh verification and device acceptance remain separate, suspended Android development.",
+  "note": "62% (5/8) unchanged; 3.0.239 public verified, no new Android release.",
   "file_steward_receipt": {
     "run_id": 48366048590,
     "run_attempt": 1,
@@ -115,25 +118,28 @@
     "scope": "historical verified observation"
   },
   "last_granada": {
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "progress_before": 62,
     "progress_after": 62,
     "verified": 5,
     "total": 8,
-    "baseline": "v3.0.237",
-    "candidate_version": "3.0.238",
-    "pr": 41,
-    "head": "df136348fc4d4885314169d48eea4d2dc1174b82",
-    "merge_sha": "ce57bf1ed7bc6449057c2f03fb56c73cebe14e5d",
-    "workflows": "2/2 PASS",
-    "preflight_run": 48612273288,
-    "preflight_tests": 100,
-    "verify_run": 48612273204,
-    "source_pr": 268,
-    "source_head": "e4a67eb16ec67b150da6ebce17cf326e55ff1549",
-    "source_installed_run": 48611885395,
-    "source_installed_status": "pending",
-    "new_release_published": false,
+    "source_sha": "2aa0e3ebc4749ac8b8000b65a2ef8cbe2310687a",
+    "source_run": 48924585541,
+    "destination_prs": [
+      44,
+      45,
+      46,
+      47
+    ],
+    "preflight_tests": 158,
+    "preflight_run": 48926195714,
+    "failed_publisher_runs": [
+      48925581785,
+      48926002419
+    ],
+    "publisher_run": 48926527744,
+    "independent_verifier_run": 48926723575,
+    "new_release_published": true,
     "owner_acceptance": false
   },
   "previous_granada_process_tree_20261209": {
@@ -260,5 +266,90 @@
     "new_release_published": false,
     "publication_intent": false,
     "owner_acceptance": false
+  },
+  "previous_granada_before_windows_239_publication": {
+    "date": "2026-12-10",
+    "progress_before": 62,
+    "progress_after": 62,
+    "verified": 5,
+    "total": 8,
+    "baseline": "v3.0.237",
+    "candidate_version": "3.0.238",
+    "pr": 41,
+    "head": "df136348fc4d4885314169d48eea4d2dc1174b82",
+    "merge_sha": "ce57bf1ed7bc6449057c2f03fb56c73cebe14e5d",
+    "workflows": "2/2 PASS",
+    "preflight_run": 48612273288,
+    "preflight_tests": 100,
+    "verify_run": 48612273204,
+    "source_pr": 268,
+    "source_head": "e4a67eb16ec67b150da6ebce17cf326e55ff1549",
+    "source_installed_run": 48611885395,
+    "source_installed_status": "pending",
+    "new_release_published": false,
+    "owner_acceptance": false
+  },
+  "latest_public_windows_release": {
+    "tag": "v3.0.239",
+    "release_id": 479126656,
+    "url": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.239",
+    "published_utc": "2026-12-12T03:43:30Z",
+    "windows_version": "3.0.239",
+    "android_version_preserved": "0.2.24",
+    "android_tag_preserved": "v3.0.235-android-v0.2.24",
+    "assets": 9,
+    "source_sha": "2aa0e3ebc4749ac8b8000b65a2ef8cbe2310687a",
+    "source_run": 48924585541,
+    "source_workflows": {
+      "success": 17,
+      "total": 17
+    },
+    "source_merge_sha": "53fc624be1a4f23fbfe479e8620cd16d1443ab3f",
+    "publisher_intent_sha": "b60a4423a3ef98d103f07c174783671acbe92c93",
+    "publisher_run": 48926527744,
+    "publisher_result": "success",
+    "independent_verifier_run": 48926723575,
+    "independent_verifier_result": "SUCCESS",
+    "setup_sha256": "e798592a1d2948bbfca592fa293355e5e95f71172d1c5febfcf3cd4d4ea4d0b6",
+    "portable_sha256": "3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5",
+    "asset_digests": {
+      "AppBundle.zip": "sha256:b40b9dca3140c7c0a078584244b38a2ef6b3eb18c4f72f9fbf95817860482406",
+      "MichelsLife-Portable-v3.0.239.exe": "sha256:3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5",
+      "MichelsLife-Portable-v3.0.239.exe.sha256": "sha256:c13949460310b5a49424dcb058b3be80269f7528ed3286b4d5778f3f24b5e0de",
+      "MichelsLife-Setup-v3.0.239.exe": "sha256:e798592a1d2948bbfca592fa293355e5e95f71172d1c5febfcf3cd4d4ea4d0b6",
+      "MichelsLife-Setup-v3.0.239.exe.sha256": "sha256:a841824e835655cdaa66e44bb29600d05031769b2513c9c6d30f412e06997afc",
+      "MichelsLife-v3.0.239.exe": "sha256:3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5",
+      "MichelsLife-v3.0.239.exe.sha256": "sha256:99d780ce292f64a4005e6a68602704c2be50ab8f5b77db667b9cb3aaac6b1164",
+      "michels_life_icon.ico": "sha256:abf2f46212ee3e0e54bd0a59bd76bd5185d3d7162ed8e17460a73ee66f5c908e",
+      "release-provenance.json": "sha256:845ffa3a0da2eaee15577ac3592941799f967f9f7633bf89d6924fc7ec48c3dd"
+    },
+    "visual_artifact": 16595067215,
+    "visual_zip_sha256": "882cd84c8d073bff2ea11b964013425075ce722a264786d9200eb1719343dedf",
+    "upgrade_artifact": 16594829216,
+    "upgrade_zip_sha256": "cf6a75a89f9eced6c5584f931b44abdaa9427b3018fd8a8c3de8658816207147",
+    "binary_artifact": 16595770657,
+    "binary_zip_sha256": "00a46205da9434d969449c5752709d8927a7010072a7493b9695d33b552c001f",
+    "native_checks": 54,
+    "upgrade_checks": 7,
+    "startup": {
+      "prior": {
+        "samples": 223,
+        "white": 0,
+        "black": 0
+      },
+      "cold": {
+        "samples": 227,
+        "white": 0,
+        "black": 0
+      },
+      "updated": {
+        "samples": 227,
+        "white": 0,
+        "black": 0
+      }
+    },
+    "synthetic_backup_preserved": true,
+    "physical_owner_acceptance": false,
+    "authenticode": "certificate not configured"
   }
 }
