@@ -1,0 +1,49 @@
+{
+  "schema": "michelslab.windows-only-stable-destination-intent.v1",
+  "request": "operacion-granada-stable-release",
+  "product": "Michel's Life",
+  "windows_version": "3.0.240",
+  "source_sha": "27c3d055438ba3010faf4231e6afbbdf42d95ed9",
+  "source_run": 48943156832,
+  "preserve_android_latest": "v3.0.235-android-v0.2.24",
+  "stable_only": true,
+  "owner_platform_decision": "Windows-first; Android suspended; no new Android build; post-publication owner review. Owner's current Granada grants conditional release authority.",
+  "validated_source_pr": 280,
+  "validated_binary_artifact": 16603244356,
+  "validated_visual_artifact": 16603289719,
+  "validated_upgrade_artifact": 16603762521,
+  "validated_distribution_pr": 50,
+  "validated_distribution_merge": "28fd4813d15e1af93f1f921db0d17a9658cdb471",
+  "independent_artifact_verifier_run": 48944605523,
+  "independent_provenance_artifact": 16604187725,
+  "exact_main_workflows": {
+    "passed": 17,
+    "total": 17
+  },
+  "installed_jobs": {
+    "passed": 4,
+    "total": 4
+  },
+  "required_checks": [
+    "Source validation",
+    "UI smoke",
+    "GRANADA Settings live color persistence",
+    "GRANADA classical Focus excerpts",
+    "GRANADA - Story Focus touch provenance",
+    "GRANADA Data Health and recovery safety",
+    "GRANADA - account boundary contract",
+    "GRANADA P0 transactional backup restore",
+    "GRANADA Quick Mission and original Pomodoro audio",
+    "GRANADA cross-platform immersive Focus",
+    "GRANADA personal alarms — Windows and Android contracts",
+    "GRANADA Chapter Pomodoro and Alarms regression",
+    "Windows local build integrity",
+    "Windows first — exact candidate installer",
+    "Windows verified update transaction runtime",
+    "Windows mini Pomodoro control matrix"
+  ],
+  "publication": "Destination-owned canonical transaction; nine immutable verified Windows assets. Preserve Android latest and prior public tags. No independent #275 or optional audio tooling changes in this exact package.",
+  "acceptance_hold_resolution": "Historical next_release_acceptance_hold is acceptance tracking, not release_hold (both source and master release_hold=false). Source docs/PROJECT_PROGRESS.md explicitly distinguishes these. Main Repo RENDERED_UI_RELEASE_GATE mandates corrected release after exact automated validation and post-release human review. Keep #277 open until owner accepts; no physical/real-provider claims.",
+  "physical_acceptance": false,
+  "recovery_gate": "Exact actual installed approved interior, bilingual native render, in-place 3.0.239 upgrade, synthetic profile and backup preservation, strict seven typed repair flags and 38 rejected negative fixtures; independent destination verification of downloaded package and repair receipt PASS. Actual CCleaner and physical owner device remain separate."
+}
