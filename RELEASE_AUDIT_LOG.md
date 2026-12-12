@@ -1,3 +1,18 @@
+## 2026-12-12 — GRANADA: Windows 3.0.243 public stable, transaction cancellation and language recovery
+
+**53% → 53% (8/15).** [Windows 3.0.243](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.243) published 2026-12-12T21:12:32Z, final, 9 assets. Exact main `ee79c947ffd9d6415744ecdb9c2006ba57e89772`, [17/17 source workflows and 4/4 installed jobs](https://github.com/michels-lab/michel-s-life/actions/runs/49024941414); binary 16638168938, visual 16638881790, upgrade 16638621544. [Destination #58](https://github.com/michels-lab/michel-s-life-releases/pull/58) merged d8615af3302b3b990faccd98b202fca87f29c91b after [exact independent preflight](https://github.com/michels-lab/michel-s-life-releases/actions/runs/49026388853) PASS (provenance 16639006751). [Publisher](https://github.com/michels-lab/michel-s-life-releases/actions/runs/49026656857) PASS; [public verifier](https://github.com/michels-lab/michel-s-life-releases/actions/runs/49026909190) PASS, explicitly downloaded all nine hashes, verified source/native/upgrade and unchanged Android latest. Setup SHA-256 `63deff19685c5d2d26a6cecc80bd2443a8d0e4867b04422fc409f2f1abf52f17`, Portable `082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328`. PENDING POST-RELEASE OWNER REVIEW. Android suspended, no new APK or personal data.
+
+Public inventory:
+- AppBundle.zip: `sha256:d9c24fd33e92a13db2235b6ba262c038ff2ce3fd5609b5c7c501b86da04ee694`
+- MichelsLife-Portable-v3.0.243.exe: `sha256:082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328`
+- MichelsLife-Portable-v3.0.243.exe.sha256: `sha256:dc62ecb1935a3c00fb3fedc6a8a1097d47bc239f4ea11e3015ea8ae194f6a0e7`
+- MichelsLife-Setup-v3.0.243.exe: `sha256:63deff19685c5d2d26a6cecc80bd2443a8d0e4867b04422fc409f2f1abf52f17`
+- MichelsLife-Setup-v3.0.243.exe.sha256: `sha256:ffbd9f98a2197813bb74ccd4987e9a3b7d81bbf718ce5d55855c64062fa74923`
+- MichelsLife-v3.0.243.exe: `sha256:082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328`
+- MichelsLife-v3.0.243.exe.sha256: `sha256:ff46df8f48d20ad16789ead2f4c51c73e09e4b07f48f0b600ab0b3f76b173be0`
+- michels_life_icon.ico: `sha256:abf2f46212ee3e0e54bd0a59bd76bd5185d3d7162ed8e17460a73ee66f5c908e`
+- release-provenance.json: `sha256:1a8a5b295212c562809560683d9ea10834c46aafa2ffac348a272dd0cdb328e0`
+
 ## 2026-12-12 — GRANADA: 3.0.242 verified public and 3.0.243 alarm/mini convergence
 
 53% → 53% (8/15). [3.0.242](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.242) final published 2026-12-12T16:37:17Z, exact source `6219b30b2351ab5855b110b871e4c8358f4f97c0` 17/17 workflow, [installed 4/4](https://github.com/michels-lab/michel-s-life/actions/runs/48997189995), unique artifact inventory. Earlier 48994276950 attempt 2 passed but duplicate visual artifact names blocked release; fresh exact clean main run preserves all prior evidence, no weakened gate. Actual running 241 upgrade 6772 ms, cooperative 242 delayed unlock 8949 ms, closed update 5462 ms, foreign lock rejected in 686 ms, installed runtime repair and synthetic profile/backup preserved. [Independent exact artifact preflight](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48998090427), #56 merge 93f30375, [publisher](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48998361079) and [public independent download/hash verifier](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48998668498) SUCCESS. Setup SHA-256 `af14576d3994c4c2095c3d6b6a6b012144c4b9607545465a476ae42a4d90e18e`; Android feed unchanged.
