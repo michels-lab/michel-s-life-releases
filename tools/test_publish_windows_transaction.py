@@ -23,21 +23,24 @@ class Fake:
         self.fail_after=None
         self.android={}
         self.hide_drafts=False
+        self.placeholder_on_create=False
+        self.placeholder_on_rebind=False
     def latest(self):return self.android
     def releases(self):return copy.deepcopy([r for r in self.rows if not (self.hide_drafts and r["draft"])])
     def tag_owner(self, tag):
         rows=[r for r in self.rows if r["tag_name"]==tag]
         return rows[0]["id"] if rows else None
-    def rebind(self,release_id,body):
+    def rebind(self,release_id,tag,body):
         self.calls.append(("rebind",release_id))
         row=next(r for r in self.rows if r["id"]==release_id)
         row["body"]=body
+        if self.placeholder_on_rebind:row["tag_name"]="untagged-07044c093ab42f97ada2"
     def by_id(self, release_id):
         return copy.deepcopy(next(r for r in self.rows if r["id"]==release_id))
     def require_absent(self, tag):self.calls.append(("absent",tag))
     def create(self, tag, title, body):
         self.calls.append(("create",tag))
-        row={"id":11,"tag_name":tag,"name":title,"body":body,"target_commitish":"main",
+        row={"id":11,"tag_name":"untagged-07044c093ab42f97ada2" if self.placeholder_on_create else tag,"name":title,"body":body,"target_commitish":"main",
              "draft":True,"prerelease":False,"published_at":None,"assets":[]}
         self.rows.append(row)
         return copy.deepcopy(row)
@@ -52,8 +55,9 @@ class Fake:
         self.calls.append(("download",row["tag_name"]))
         for asset in self.rows[0]["assets"]:
             shutil.copyfile(self.dir/asset["name"],target/asset["name"])
-    def publish(self, release_id):
+    def publish(self, release_id, tag):
         self.calls.append(("publish",release_id))
+        self.rows[0]["tag_name"]=tag
         self.rows[0]["draft"]=False
         self.rows[0]["published_at"]="2026-12-11T00:00:00Z"
 
@@ -90,6 +94,36 @@ class Transactions(unittest.TestCase):
         self.assertEqual(uploaded,set(p.expected_files(self.dir,VERSION))-existing)
         self.assertFalse(self.gh.rows[0]["draft"])
         self.assertNotIn(("create",TAG),self.gh.calls)
+    def test_actual_github_untagged_draft_lifecycle(self):
+        self.gh.placeholder_on_create=True
+        self.run_tx()
+        self.assertEqual(self.gh.rows[0]["tag_name"],TAG)
+        self.assertFalse(self.gh.rows[0]["draft"])
+    def test_observed_untagged_after_rebind(self):
+        recovery=self.empty_recovery()
+        self.gh.placeholder_on_rebind=True
+        self.run_tx(run=20,recovery=recovery)
+        self.assertEqual(self.gh.rows[0]["id"],11)
+        self.assertEqual(self.gh.rows[0]["tag_name"],TAG)
+        self.assertFalse(self.gh.rows[0]["draft"])
+    def test_existing_placeholder_draft_resumes_same_run(self):
+        self.gh.placeholder_on_create=True
+        self.interrupt()
+        self.run_tx()
+        self.assertNotIn(("create",TAG),self.gh.calls)
+        self.assertEqual(self.gh.rows[0]["tag_name"],TAG)
+    def test_foreign_placeholder_draft_vetoes_new_creation(self):
+        self.gh.placeholder_on_create=True
+        self.interrupt()
+        self.gh.rows[0]["body"]="foreign"
+        with self.assertRaisesRegex(ValueError,"exact transaction"):self.run_tx()
+        self.assertEqual(self.gh.calls,[])
+    def test_public_untagged_is_never_accepted_by_inventory(self):
+        self.run_tx()
+        row=self.gh.rows[0]
+        row["tag_name"]="untagged-07044c093ab42f97ada2"
+        with self.assertRaisesRegex(ValueError,"exact transaction"):
+            p.inventory(row,TAG,TITLE,row["body"],p.expected_files(self.dir,VERSION))
     def test_actual_catalog_lag_draft_id_is_authority(self):
         self.gh.hide_drafts=True
         self.run_tx()

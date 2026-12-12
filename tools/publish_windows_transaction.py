@@ -12,6 +12,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -56,9 +57,28 @@ def exact_release(rows, tag):
     return matches[0] if matches else None
 
 
+def placeholder(row):
+    # Observed GitHub draft lifecycle: metadata PATCH may return a temporary
+    # untagged-<20 hex> identity before the actual tag is created at publication.
+    return (isinstance(row,dict) and row.get("draft") is True
+            and isinstance(row.get("tag_name"),str)
+            and re.fullmatch(r"untagged-[0-9a-f]{20}",row["tag_name"]) is not None)
+
+
+def transaction_release(rows, tag, title):
+    # A temporary tag is not an authorization. A matching title locates a
+    # possible draft; inventory still requires the exact cryptographic body
+    # marker and immutable ID before any write. Foreign same-title drafts veto
+    # creation, as do duplicate exact-tag and placeholder identities.
+    matches=[row for row in rows if isinstance(row,dict) and
+             (row.get("tag_name")==tag or (placeholder(row) and row.get("name")==title))]
+    require(len(matches)<=1,"ambiguous duplicate Windows release tag or draft")
+    return matches[0] if matches else None
+
+
 def inventory(release, tag, title, body, files):
     require(isinstance(release,dict) and type(release.get("id")) is int and release["id"]>0
-            and release.get("tag_name")==tag and release.get("name")==title
+            and (release.get("tag_name")==tag or placeholder(release)) and release.get("name")==title
             and release.get("body")==body and release.get("target_commitish")=="main"
             and release.get("prerelease") is False
             and type(release.get("draft")) is bool,
@@ -148,10 +168,10 @@ class GitHub:
             return row["id"]
         require("HTTP 404" in p.stderr,"release tag lookup failed")
         return None
-    def rebind(self, release_id, body):
+    def rebind(self, release_id, tag, body):
         # Caller has verified the exact prior empty private draft and source.
         subprocess.run(["gh","api","--method","PATCH",f"repos/{REPO}/releases/{release_id}","--input","-"],
-                       input=json.dumps({"body":body}),text=True,check=True,stdout=subprocess.DEVNULL)
+                       input=json.dumps({"body":body,"tag_name":tag,"target_commitish":"main"}),text=True,check=True,stdout=subprocess.DEVNULL)
     def download(self, row, target):
         # A newly created draft can be absent from the tag listing even though
         # its ID and assets are authoritative. Download by immutable asset ID.
@@ -159,8 +179,8 @@ class GitHub:
             with (target/asset["name"]).open("xb") as stream:
                 subprocess.run(["gh","api",f"repos/{REPO}/releases/assets/{asset['id']}",
                                 "-H","Accept: application/octet-stream"],check=True,stdout=stream)
-    def publish(self, release_id):
-        payload={"draft":False,"make_latest":"false"}
+    def publish(self, release_id, tag):
+        payload={"draft":False,"make_latest":"false","tag_name":tag,"target_commitish":"main"}
         subprocess.run(["gh","api","--method","PATCH",f"repos/{REPO}/releases/{release_id}","--input","-"],
                        input=json.dumps(payload),text=True,check=True,stdout=subprocess.DEVNULL)
 
@@ -209,7 +229,7 @@ def execute(github, directory, notes, version, source_sha, source_run, publisher
     title=f"Michel's Life — Windows v{version}"
     body=bound_body(notes,version,source_sha,source_run,publisher_run,files)
     android_feed(github.latest())
-    row=exact_release(github.releases(),tag)
+    row=transaction_release(github.releases(),tag,title)
     if recovery is not None:
         release_id=recovery["draft_id"]
         require(row is None or row.get("id")==release_id,"release identity changed")
@@ -225,7 +245,7 @@ def execute(github, directory, notes, version, source_sha, source_run, publisher
             inventory(row,tag,title,prior_body,prior_files)
             require(row["draft"] is True and row["assets"]==[],"only an exact empty private draft can be rebound")
             android_feed(github.latest())
-            github.rebind(release_id,body)
+            github.rebind(release_id,tag,body)
     else:
         if row is None:
             github.require_absent(tag)
@@ -239,7 +259,7 @@ def execute(github, directory, notes, version, source_sha, source_run, publisher
         # to mutate a different release.
         row=github.by_id(release_id)
         require(row.get("id")==release_id,"release identity changed")
-        latest=exact_release(github.releases(),tag)
+        latest=transaction_release(github.releases(),tag,title)
         require(latest is None or latest.get("id")==release_id,"release identity changed")
         require(github.tag_owner(tag) in (None,release_id),"release identity changed")
         missing=inventory(row,tag,title,body,files)
@@ -263,9 +283,9 @@ def execute(github, directory, notes, version, source_sha, source_run, publisher
     require(not missing,"release inventory changed before finalization")
     android_feed(github.latest())
     if row["draft"]:
-        github.publish(release_id)
+        github.publish(release_id,tag)
     row,missing=current()
-    require(row["draft"] is False and not missing,"release not final")
+    require(row["draft"] is False and row.get("tag_name")==tag and not missing,"release not final")
     public=model(row,version)
     require(public=={name:digest[7:] for name,(_,digest) in files.items()},
             "public release digest mismatch")
