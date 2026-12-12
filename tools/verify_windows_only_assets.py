@@ -22,10 +22,27 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.238": ("3.0.237", "v3.0.237",
                             "3116606ffcaa1a66871074975756adc82b7f60480f2ca26ad93ac18ab340b9a0"),
                 "3.0.239": ("3.0.238", "v3.0.238",
-                            "7ff4b8e8acbde05d3dc1db0055604860f22ca4b351364d4073423eb1cef2a448")}
+                            "7ff4b8e8acbde05d3dc1db0055604860f22ca4b351364d4073423eb1cef2a448"),
+                "3.0.240": ("3.0.239", "v3.0.239",
+                            "e798592a1d2948bbfca592fa293355e5e95f71172d1c5febfcf3cd4d4ea4d0b6")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
-                  "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7"}
+                  "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7",
+                  "3.0.240": "3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5"}
+
+RUNTIME_REPAIR_FLAGS = (
+    "same_length_corruption","missing_focus_script","exact_index_restored",
+    "exact_focus_restored","damaged_generation_retained",
+    "existing_profile_directory_retained","synthetic_backup_preserved",
+)
+
+def validate_runtime_repair(receipt):
+    require(isinstance(receipt,dict) and set(receipt)==set(RUNTIME_REPAIR_FLAGS)|{"status","frames_sha256"}
+            and receipt.get("status")=="PASS"
+            and all(receipt.get(k) is True for k in RUNTIME_REPAIR_FLAGS)
+            and isinstance(receipt.get("frames_sha256"),str) and SHA.fullmatch(receipt["frames_sha256"]),
+            "installed runtime repair evidence missing or invalid")
+    return receipt
 
 def evidence_at_least(version, minimum):
     # A future version inherits earlier evidence, but only after explicit pinning.
@@ -543,6 +560,15 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         require(migration.get("prior_startup_frame_sha256")==extra["prior_startup_frame_sha256"]
                 and migration.get("candidate_startup_frame_sha256")==extra["upgraded_startup_frame_sha256"],
                 "startup sample upgrade manifest digest mismatch")
+    if evidence_at_least(version,"3.0.240"):
+        repair=validate_runtime_repair(migration.get("runtime_repair"))
+        repair_frames=verify_startup_sample(upgrade/"runtime-repair-startup-frames.json",
+                                           manifest["installed_executable_sha256"],True)
+        require(repair["frames_sha256"]==repair_frames,"runtime repair frame digest mismatch")
+        evidence=(upgrade/"runtime-repair-launch.txt").read_text(encoding="utf-8-sig")
+        require("LAUNCH PASS:" in evidence and "MINIMIZE/RELAUNCH PASS:" in evidence,
+                "runtime repair launch proof missing")
+        extra["installed_runtime_repair"]=repair
     upgrade_checks = migration.get("checks")
     require(isinstance(upgrade_checks,list) and len(upgrade_checks)==len(required) and
             all(isinstance(check,str) for check in upgrade_checks) and set(upgrade_checks)==required,

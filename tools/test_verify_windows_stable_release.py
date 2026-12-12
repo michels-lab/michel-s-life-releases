@@ -234,6 +234,8 @@ class SplitChannels(unittest.TestCase):
 
     def test_238_requires_exact_successful_process_tree_step(self):
         self.check_exact_source_gates("3.0.238")
+    def test_240_requires_exact_successful_process_tree_step(self):
+        self.check_exact_source_gates("3.0.240")
     def test_239_requires_exact_successful_process_tree_step(self):
         self.check_exact_source_gates("3.0.239")
     def check_exact_source_gates(self,version):
