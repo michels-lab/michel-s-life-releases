@@ -822,5 +822,22 @@ class AlarmLayout243EvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):validate_auto_close_timings(bad,"3.0.243")
         with self.assertRaises(ValueError):validate_auto_close_timings(rows,"3.0.242")
 
+class NativeOnly244EvidenceTests(unittest.TestCase):
+    def test_verified_predecessor_and_language_reseed(self):
+        from verify_windows_only_assets import validate_language_redundancy,auto_close_checks
+        self.assertEqual(UPGRADE_PINS["3.0.244"],("3.0.243","v3.0.243","63deff19685c5d2d26a6cecc80bd2443a8d0e4867b04422fc409f2f1abf52f17"))
+        self.assertEqual(PRIOR_EXE_PINS["3.0.244"],"082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328")
+        self.assertIn("running-predecessor-verified-checkpoint-close",auto_close_checks("3.0.244"))
+        good=dict(missing_before_restart=True,active_before_sha256="a"*64,active_after_sha256="a"*64,
+                  reseeded_sha256="a"*64,held_before_sha256="b"*64,held_after_sha256="b"*64)
+        self.assertEqual(validate_language_redundancy(good),good)
+        for key,value in (("missing_before_restart",False),("reseeded_sha256","b"*64),("active_after_sha256","b"*64),
+                          ("held_after_sha256","a"*64),("held_before_sha256","bad")):
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                validate_language_redundancy(dict(good,**{key:value}))
+        for key in good:
+            with self.subTest(missing=key),self.assertRaises(ValueError):
+                validate_language_redundancy({k:v for k,v in good.items() if k!=key})
+
 if __name__=="__main__":
     unittest.main()
