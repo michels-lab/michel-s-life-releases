@@ -1,20 +1,20 @@
 {
   "version": "3.0.240",
-  "source_sha": "c2004cb0a595fb30f8c5341cf8fbd8e4145f36ec",
-  "source_run": 48940572067,
+  "source_sha": "27c3d055438ba3010faf4231e6afbbdf42d95ed9",
+  "source_run": 48943156832,
   "artifacts": {
     "MichelsLife-Windows-v3.0.240": {
-      "id": 16602506882,
-      "digest": "sha256:db53fa06d17647ed9f0d82414948b4c14eaae44806fc092678c8d2c486eee064"
+      "id": 16603244356,
+      "digest": "sha256:90fc2ed2d612ff111067f3dd428dcd29f3a043470cfb6519d7f94e8d170646dc"
     },
     "windows-installed-native-visual": {
-      "id": 16602667279,
-      "digest": "sha256:877595709565a49595a9557d16214017fe65c19229bdbb6af9df47061651cb35"
+      "id": 16603289719,
+      "digest": "sha256:ee3213e5e1356ae51a6d8a8d57cc6ce04a4b9294d28717070a80a44d103e4f03"
     },
     "windows-installed-upgrade-proof": {
-      "id": 16602354712,
-      "digest": "sha256:2f00f58eb43aa635208bcd23469f55b2f992820c4c03614ac50ed43e144f59b5"
+      "id": 16603762521,
+      "digest": "sha256:4a20f56e6906794823224e9797ab1fe275e89ff7740080c73c7a86e665811951"
     }
   },
-  "purpose": "Read-only verification of actual installer artifacts; not release authorization or main source gate."
+  "purpose": "Read-only independent verification of corrective 3.0.240 exact main binary, native visuals and typed runtime repair receipt. No publication, no hold override."
 }
