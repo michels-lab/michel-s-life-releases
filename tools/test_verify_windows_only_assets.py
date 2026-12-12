@@ -798,5 +798,29 @@ class AutomaticClosePreparationTests(unittest.TestCase):
         for bad in (rows[:3],rows[:-1],rows[::-1],rows+[rows[-1]]):
             with self.assertRaises(ValueError):validate_auto_close_timings(bad)
 
+class AlarmLayout243EvidenceTests(unittest.TestCase):
+    def test_243_requires_cooperative_predecessor_and_native_layout_checks(self):
+        import copy
+        from verify_windows_only_assets import validate_auto_close_timings,auto_close_checks,ALARM_LAYOUT_CHECKS
+        self.assertEqual(UPGRADE_PINS["3.0.243"],("3.0.242","v3.0.242","af14576d3994c4c2095c3d6b6a6b012144c4b9607545465a476ae42a4d90e18e"))
+        self.assertEqual(PRIOR_EXE_PINS["3.0.243"],"9ab887c69240147c8a856e22c586101bd4a26e0611aa747a276d6913671113e1")
+        self.assertEqual(len(ALARM_LAYOUT_CHECKS),5)
+        self.assertIn("running-predecessor-verified-checkpoint-close",auto_close_checks("3.0.243"))
+        self.assertNotIn("running-predecessor-verified-checkpoint-close",auto_close_checks("3.0.242"))
+        b="MLV_PREPARE_BEGIN";c="MLV_PREPARE_CLEAR_EXISTING";done="MLV_PREPARE_CLOSE_COMPLETED"
+        rows=[dict(label=label,exit_code=code,elapsed_ms=5000,prepare_markers=marks) for label,code,marks in [
+            ("predecessor",0,[b,"MLV_PREPARE_CLEAR_ABSENT"]),
+            ("locked-target",7,[b,"MLV_PREPARE_BLOCKED_LOCK"]),
+            ("candidate",0,[b,c]),("predecessor-reinstall",0,[b,c]),
+            ("running-predecessor",0,[b,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",done,c]),
+            ("running-candidate",0,[b,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",done,"MLV_PREPARE_CLOSE_RELEASE_WAIT",c])]]
+        self.assertEqual(validate_auto_close_timings(rows,"3.0.243"),rows)
+        delay=copy.deepcopy(rows);delay[4]["prepare_markers"].insert(-1,"MLV_PREPARE_CLOSE_RELEASE_WAIT")
+        self.assertEqual(validate_auto_close_timings(delay,"3.0.243"),delay)
+        for i,key,value in [(3,"label","legacy-reinstall"),(4,"prepare_markers",[b,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",done,c]),(5,"prepare_markers",[b,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",done,c])]:
+            bad=copy.deepcopy(rows);bad[i][key]=value
+            with self.assertRaises(ValueError):validate_auto_close_timings(bad,"3.0.243")
+        with self.assertRaises(ValueError):validate_auto_close_timings(rows,"3.0.242")
+
 if __name__=="__main__":
     unittest.main()
