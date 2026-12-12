@@ -740,5 +740,31 @@ class RuntimeRepairEvidenceTests(unittest.TestCase):
         for bad in (None,{},dict(self.receipt,status="FAIL"),dict(self.receipt,frames_sha256="wrong")):
             with self.assertRaisesRegex(ValueError,"runtime repair evidence"):validate_runtime_repair(bad)
 
+class ChapterPreparationTests(unittest.TestCase):
+    def test_exact_241_pins_and_guard_receipts(self):
+        from verify_windows_only_assets import validate_setup_timings, CHAPTER_CHECKS
+        self.assertEqual(UPGRADE_PINS["3.0.241"],("3.0.240","v3.0.240",
+            "3dc4e2a7bb107c558eca0e4c007e3d22a57a6c2348745d5130c882e005c75e8e"))
+        self.assertEqual(PRIOR_EXE_PINS["3.0.241"],"1f881300740b224f9dbb97b93214574bf4cf74d96a266ae46718e40dc23f7859")
+        self.assertEqual(CHAPTER_CHECKS,{"native-chapter-decoded-art-retained-wide","native-chapter-decoded-art-retained-compact"})
+        rows=[
+            dict(label="predecessor",elapsed_ms=8000,exit_code=0,prepare_markers=[]),
+            dict(label="locked-target",elapsed_ms=1200,exit_code=7,prepare_markers=["MLV_PREPARE_BEGIN","MLV_PREPARE_BLOCKED_LOCK"]),
+            dict(label="candidate",elapsed_ms=7000,exit_code=0,prepare_markers=["MLV_PREPARE_BEGIN","MLV_PREPARE_CLEAR_EXISTING"])
+        ]
+        self.assertEqual(validate_setup_timings(rows),rows)
+        import copy
+        for index,key,value in [(1,"exit_code",0),(1,"exit_code",True),(1,"elapsed_ms",30001),
+                                (1,"elapsed_ms",0),(1,"elapsed_ms",True),(1,"prepare_markers",[]),
+                                (1,"prepare_markers",["MLV_PREPARE_BEGIN","MLV_PREPARE_CLEAR_EXISTING"]),
+                                (2,"prepare_markers",["MLV_PREPARE_CLEAR_EXISTING"]),
+                                (2,"prepare_markers",["MLV_PREPARE_BEGIN","MLV_PREPARE_BLOCKED_LOCK"]),
+                                (2,"elapsed_ms","7000"),(0,"label","candidate")]:
+            bad=copy.deepcopy(rows);bad[index][key]=value
+            with self.subTest(index=index,key=key,value=value), self.assertRaises(ValueError):
+                validate_setup_timings(bad)
+        for bad in (None,[],rows[:2],rows[::-1],rows+[rows[2]]):
+            with self.assertRaises(ValueError):validate_setup_timings(bad)
+
 if __name__=="__main__":
     unittest.main()
