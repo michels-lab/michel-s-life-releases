@@ -1,20 +1,20 @@
 {
-  "version": "3.0.241",
-  "source_sha": "8df419bb74e2ba7e2193e1f1fdf87ec6d8572cc0",
-  "source_run": 48954724756,
+  "version": "3.0.242",
+  "source_sha": "6219b30b2351ab5855b110b871e4c8358f4f97c0",
+  "source_run": 48997189995,
   "artifacts": {
-    "MichelsLife-Windows-v3.0.241": {
-      "id": 16608478478,
-      "digest": "sha256:5191bf49dbb0db1a4ce8e4b03d3fa156b2f40e3afd99bab10393c66c124388ac"
+    "MichelsLife-Windows-v3.0.242": {
+      "id": 16627140143,
+      "digest": "sha256:aa84daa411e8cfffbb0caaacdb4b82d9c219b0a876af1499d7ad0e4bbc046c71"
     },
     "windows-installed-native-visual": {
-      "id": 16609185773,
-      "digest": "sha256:08252da2fb204f88e84c2737a807e732df63a061d072676cea0479aeb87dffb9"
+      "id": 16626906384,
+      "digest": "sha256:b68e4de9186db5490ec5a3c1f229bae6ca1dca72d73c77ab74d866049ab2f1f2"
     },
     "windows-installed-upgrade-proof": {
-      "id": 16609041120,
-      "digest": "sha256:2aeb61aadcf91e64a1ff1e1910378bc936e32e334bac1c7108a91c3b5cd15749"
+      "id": 16626003461,
+      "digest": "sha256:4a5b78a0cf21266344c169625efcc90101103cb00aadab32723fdac41a1783eb"
     }
   },
-  "purpose": "Read-only independent verification of exact main Windows 3.0.241 binary, native Chapter renders, measured installation and locked-target upgrade proof. No publication or hold override."
+  "purpose": "Independent read-only verification of final exact main 17/17, installed 4/4. Clean attempt, unique inventory; no publication by preflight."
 }
