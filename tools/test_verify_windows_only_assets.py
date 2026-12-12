@@ -252,18 +252,20 @@ class VerifyTests(unittest.TestCase):
         self.write_migration()
         with self.assertRaisesRegex(ValueError,"upgrade checks incomplete"): self.run_verify()
     def test_workflow_preserves_android_latest(self):
-        text=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
-        self.assertIn("--draft=false --latest=false",text)
-        self.assertIn("--draft --latest=false",text)
-        self.assertIn("cmp -s",text)
-        self.assertIn("source_sha",text)
-        self.assertNotIn("--clobber",text)
-        self.assertNotIn("MichelsLife-Android-Direct-v0.2.24.apk",text)
-        self.assertIn("(.assets|length)==9",text)
-        self.assertNotIn("assemble_windows_update_unified.py",text)
-        self.assertIn("android_feed",text)
-        self.assertIn("select_windows",text)
-        self.assertNotIn("apksigner",text)
+        workflow=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
+        transaction=Path("tools/publish_windows_transaction.py").read_text()
+        self.assertIn("tools/publish_windows_transaction.py --dist dist --notes notes.md",workflow)
+        self.assertIn('"draft":True,"prerelease":False,"make_latest":"false"',transaction)
+        self.assertIn('"draft":False,"make_latest":"false"',transaction)
+        self.assertIn("expected_files(target,version)==files",transaction)
+        self.assertIn("source_sha",workflow)
+        self.assertNotIn("--clobber",workflow+transaction)
+        self.assertNotIn("MichelsLife-Android-Direct-v0.2.24.apk",workflow+transaction)
+        self.assertIn("android_feed",workflow+transaction)
+        self.assertIn("select_windows",transaction)
+        self.assertNotIn("assemble_windows_update_unified.py",workflow)
+        self.assertNotIn("apksigner",workflow+transaction)
+
 
 class NextWindowsTests(unittest.TestCase):
     def setUp(self):

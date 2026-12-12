@@ -272,7 +272,9 @@ class SplitChannels(unittest.TestCase):
 
     def test_publisher_does_not_move_latest_or_rebuild_android(self):
         s=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
-        self.assertIn("--draft=false --latest=false",s)
+        transaction=Path("tools/publish_windows_transaction.py").read_text()
+        self.assertIn('"draft":False,"make_latest":"false"',transaction)
+        self.assertIn("tools/publish_windows_transaction.py",s)
         self.assertNotIn("assemble_windows_update_unified.py",s)
         self.assertNotIn("apksigner",s)
         self.assertIn('source_gates(os.environ["SOURCE_SHA"],int(os.environ["SOURCE_RUN"]),os.environ["VERSION"])',s)

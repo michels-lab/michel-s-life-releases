@@ -102,50 +102,8 @@ jobs:
           data["publisher_run"]=int(os.environ["GITHUB_RUN_ID"])
           p.write_text(json.dumps(data,indent=2)+"\n")
           PY
-      - name: Create verified Windows-only draft without moving Android latest
+      - name: Create or resume exact verified Windows transaction; preserve Android latest
         shell: bash
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$DESTINATION/releases/latest" --jq '.tag_name')" = "$ANDROID_TAG"
-          # A failed API lookup is NOT proof a release is absent. The tag endpoint must explicitly return 404.
-          set +e
-          result="$(gh api "repos/$DESTINATION/releases/tags/$TAG" 2>&1)"
-          code=$?
-          set -e
-          test "$code" -ne 0
-          grep -q 'HTTP 404' <<<"$result"
-          gh release create "$TAG" dist/* --repo "$DESTINATION" --target main --draft --latest=false --title "Michel's Life — Windows v$VERSION" --notes-file notes.md
-          gh release view "$TAG" --repo "$DESTINATION" --json isDraft,isPrerelease,assets > draft.json
-          jq -e '.isDraft==true and .isPrerelease==false and (.assets|length)==9' draft.json
-          mkdir downloaded
-          gh release download "$TAG" --repo "$DESTINATION" --dir downloaded --pattern '*'
-          for asset in dist/*; do cmp -s "$asset" "downloaded/$(basename "$asset")"; done
-          test "$(gh api "repos/$DESTINATION/releases/latest" --jq '.tag_name')" = "$ANDROID_TAG"
-          gh release edit "$TAG" --repo "$DESTINATION" --draft=false --latest=false
-          gh release view "$TAG" --repo "$DESTINATION" --json isDraft,isPrerelease,assets > public.json
-          jq -e '.isDraft==false and .isPrerelease==false and (.assets|length)==9' public.json
-          test "$(gh api "repos/$DESTINATION/releases/latest" --jq '.tag_name')" = "$ANDROID_TAG"
-          gh api "repos/$DESTINATION/releases/tags/$TAG" > published.json
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          from hashlib import file_digest
-          public=json.loads(Path("published.json").read_text())
-          assets=public["assets"]
-          expected={}
-          for path in Path("dist").iterdir():
-              with path.open("rb") as stream:
-                  expected[path.name]="sha256:"+file_digest(stream,"sha256").hexdigest()
-          assert len(assets)==len(expected)==9
-          assert {a["name"]:a["digest"] for a in assets}==expected
-          PY
-          PYTHONPATH=tools python3 - <<'PY'
-          import os
-          from verify_windows_stable_release import android_feed,api,REPO,model,catalog,select_windows
-          tag,version=os.environ["TAG"],os.environ["VERSION"]
-          android_feed(api(f"repos/{REPO}/releases/latest"))
-          model(api(f"repos/{REPO}/releases/tags/{tag}"),version)
-          releases=catalog()
-          assert all(select_windows(releases,installed)[0]==tag for installed in (True,False))
-          PY
-          echo "WINDOWS_ONLY_RELEASE_VERIFIED: $TAG $SOURCE_SHA ; Android latest remains $ANDROID_TAG"
+          python3 tools/publish_windows_transaction.py --dist dist --notes notes.md
