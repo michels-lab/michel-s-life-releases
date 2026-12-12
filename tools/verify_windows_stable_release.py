@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS,evidence_at_least,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption,validate_palette_temporal_metrics,validate_runtime_repair,validate_setup_timings,CHAPTER_CHECKS
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,evidence_at_least,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption,validate_palette_temporal_metrics,validate_runtime_repair,validate_setup_timings,CHAPTER_CHECKS,validate_auto_close_timings,AUTO_CLOSE_CHECKS
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -132,13 +132,19 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
     if evidence_at_least(version,"3.0.240"):
         validate_runtime_repair(p.get("installed_runtime_repair"))
     if evidence_at_least(version,"3.0.241"):
-        validate_setup_timings(p.get("installed_setup_timings"))
+        if evidence_at_least(version,"3.0.242"):
+            validate_auto_close_timings(p.get("installed_setup_timings"))
+            require(p.get("installed_auto_close_checks")==sorted(AUTO_CLOSE_CHECKS),"automatic-close proof missing")
+        else:
+            validate_setup_timings(p.get("installed_setup_timings"))
         require(p.get("native_chapter_checks")==sorted(CHAPTER_CHECKS),"native chapter retention evidence missing")
     return sha,run,pub
 
 
 CHAPTER_ASSET_STEPS=["Pin existing artwork before the Chapter-only frontend repair",
                      "Verify Chapter repair preserves every packaged artwork and asset"]
+FOCUS_ASSET_STEPS=["Pin published artwork before Focus transport repair",
+                   "Verify Focus repair preserves all other packaged resources"]
 APPROVED_INTERIOR_STEPS=["Preserve approved 3.0.238 bundle for startup-only regression",
                          "Reject any unapproved change to the approved interior bundle"]
 PROCESS_TREE_STEP="Verify synthetic forced process tree termination in Windows PowerShell"
@@ -180,6 +186,13 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
             require([s.get("name") for s in actual]==CHAPTER_ASSET_STEPS and
                     all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
                     "missing or unsuccessful chapter asset comparison")
+        if version=="3.0.242" and name=="installed-windows / build":
+            steps=matching[0].get("steps")
+            require(isinstance(steps,list),"missing Focus asset step inventory")
+            actual=[s for s in steps if isinstance(s,dict) and s.get("name") in FOCUS_ASSET_STEPS]
+            require([s.get("name") for s in actual]==FOCUS_ASSET_STEPS and
+                    all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
+                    "missing or unsuccessful exact Focus asset comparison")
         if evidence_at_least(version,"3.0.238") and name=="installed-windows / native-visual":
             steps=matching[0].get("steps")
             require(isinstance(steps,list),"missing Windows PowerShell process tree regression step inventory")
