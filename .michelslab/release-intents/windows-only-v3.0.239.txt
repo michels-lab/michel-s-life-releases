@@ -31,8 +31,8 @@
   ],
   "publication": "destination-owned only; nine immutable verified Windows assets, no change to existing Android tag/latest or historical releases",
   "physical_acceptance": false,
-  "validated_distribution_pr": 46,
-  "validated_distribution_merge": "c58723efb877f7e1994722242f6f98a2c469fa9a",
+  "validated_distribution_pr": 47,
+  "validated_distribution_merge": "215144987309b70b80d9c499b77221b6a644920a",
   "validated_setup_sha256": "e798592a1d2948bbfca592fa293355e5e95f71172d1c5febfcf3cd4d4ea4d0b6",
   "validated_binary_artifact": 16595770657,
   "validated_portable_sha256": "3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5",
@@ -43,11 +43,11 @@
   "native_checks": 54,
   "upgrade_checks": 7,
   "recovery_gate": "Exact installed EN/ES startup, equal official marks, wide/compact capture gates, 227 startup samples with zero white/black, interrupted synthetic profile recovery and in-place upgrade from 3.0.238 passed. Actual CCleaner/real user data/live providers remain separate.",
-  "transaction_gate": "Destination #46 exact 9bc067b4ba49e1014d6a37406609aeb7ae0a4226, 153 offline tests passed; authoritative release-ID and asset-ID checks; explicitly rebind only the previously verified empty failed draft 479126656 after recalculating exact transaction marker. No public edit or existing asset overwrite.",
+  "transaction_gate": "Destination #47 exact af0bf790751b05c3f35c0bf6781f8ad124d13e6d: 158 offline tests passed. Observed GitHub temporary untagged draft lifecycle; verify ID, prior marker, title and empty inventory, set final tag explicitly; no public edit or asset overwrite.",
   "recover_empty_draft": {
     "draft_id": 479126656,
-    "previous_publisher_run": 48925581785,
-    "previous_intent_sha": "2b67d7f106b8c5ee0e1fb41ce9294fd86c66c02a",
-    "previous_marker": "78506ddae3f68a0d7295f7a2f04533b4f602c9ab38725305421ecc69e7cfd47f"
+    "previous_publisher_run": 48926002419,
+    "previous_intent_sha": "9003b3192f4b0d79f66728f3c82ac2e3cddcd834",
+    "previous_marker": "dae42259ef3af7de7ceac44150b0de425b746f7ec844a3ed49da81a39b887dbd"
   }
 }
