@@ -53,7 +53,8 @@ def validate_runtime_repair(receipt):
 CHAPTER_CHECKS = {"native-chapter-decoded-art-retained-wide", "native-chapter-decoded-art-retained-compact"}
 
 AUTO_CLOSE_CHECKS = {"running-predecessor-closed-automatically-without-force",
-                     "running-candidate-verified-checkpoint-close"}
+                     "running-candidate-verified-checkpoint-close",
+                     "delayed-image-release-waited-without-force"}
 
 def validate_auto_close_timings(samples):
     """Require actual running app shutdown observations, separate from closed-path proof."""
@@ -67,7 +68,7 @@ def validate_auto_close_timings(samples):
         ("candidate",0,120000,[begin,clear]),
         ("legacy-reinstall",0,120000,[begin,clear]),
         ("running-predecessor",0,120000,[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",completed,clear]),
-        ("running-candidate",0,120000,[begin,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",completed,clear]),
+        ("running-candidate",0,120000,[begin,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",completed,"MLV_PREPARE_CLOSE_RELEASE_WAIT",clear]),
     ]
     require(isinstance(samples,list) and len(samples)==len(expected),"automatic-close timing inventory missing")
     for row,(label,code,limit,markers) in zip(samples,expected):
