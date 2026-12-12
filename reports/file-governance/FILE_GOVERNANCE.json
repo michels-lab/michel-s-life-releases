@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 22
   },
   "finding_total": 22,
-  "inventory_fingerprint": "6fb85a31f69b64b1eebdda815361628b2d6a53720f565f82ad6e163eab94f0a1",
+  "inventory_fingerprint": "c7a1df169a5f7111c4e6f1b66cbb5f6dadbdf40db36234968edb6694e314f9fa",
   "evidence_fingerprint": "292aade3e009993b9031c8b6f477af29f51a6f91af789a2cd7e8151bd48bcaf3",
   "files": [
     {
@@ -421,14 +421,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "a24b595ddcc9c427c707898d13569731bf804be2"
+      "blob": "330c0a1e68601fe4a65179c9ea6907b20e72e5b9"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "c4c04d00a428e2768a965683ae1c1e0879c4fafd"
+      "blob": "cd3b266e7905da7b05397dc2715d7e66ba28de82"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
