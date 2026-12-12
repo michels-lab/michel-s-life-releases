@@ -2,7 +2,11 @@
 
 This public repository is the official customer-facing binary/update channel exclusively for **Michel's Life**. Application source code and development history live in the separate app repository.
 
-## Estable Windows — 3.0.240 (12-dic-2026)
+## Estable Windows — 3.0.241 (12-dic-2026)
+
+**[Instalador oficial](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.241/MichelsLife-Setup-v3.0.241.exe)** · [Portable](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.241/MichelsLife-Portable-v3.0.241.exe) · [Release y checksums](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.241). Publicada 2026-12-12T15:07:43Z; final, nueve assets. [Fuente exacta](https://github.com/michels-lab/michel-s-life/commit/8df419bb74e2ba7e2193e1f1fdf87ec6d8572cc0) 17/17 workflows, [instalación y actualización](https://github.com/michels-lab/michel-s-life/actions/runs/48954724756) 4/4 jobs, [verificador público independiente](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48989508672) SUCCESS. Setup SHA-256 `c1ee028b50324899e1a7141ec5594d224bac353e9150cd3b85d039919efe0163`, Portable `5443682c9c4401dda984feeec6776cd29e2c6faebce76791a3e96d17124ea2e2`. Corrige el ciclo de ilustraciones de Chapter y la preparación del instalador; perfil y respaldo sintético conservados. Respaldar, elegir Salir en bandeja y actualizar sin desinstalar. Android suspendido e intacto, revisión física pendiente, Authenticode no configurado; no desactivar seguridad. [Bitácora](RELEASE_AUDIT_LOG.md).
+
+## Historial Windows — 3.0.240 (12-dic-2026)
 
 **[Descargar instalador oficial](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.240/MichelsLife-Setup-v3.0.240.exe)** · [Portable](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.240/MichelsLife-Portable-v3.0.240.exe) · [Release y checksums](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.240). Publicada 2026-12-12T07:28:08Z; final, nueve assets. [Fuente exacta](https://github.com/michels-lab/michel-s-life/commit/27c3d055438ba3010faf4231e6afbbdf42d95ed9) 17/17 workflows; [instalación nativa y actualización](https://github.com/michels-lab/michel-s-life/actions/runs/48943156832) 4/4 jobs; [publicador](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48946923686) y [verificador público independiente](https://github.com/michels-lab/michel-s-life-releases/actions/runs/48947087433) SUCCESS. Setup SHA-256 `3dc4e2a7bb107c558eca0e4c007e3d22a57a6c2348745d5130c882e005c75e8e`; Portable `1f881300740b224f9dbb97b93214574bf4cf74d96a266ae46718e40dc23f7859`. Corrección del arranque e interior aprobado 3.0.238 preservado; runtime dañado reconstruido sin borrar perfil. Respaldar, cerrar y actualizar sobre la instalación existente. Android suspendido e intacto. Revisión física posterior pendiente; Authenticode no configurado; no desactivar seguridad. [Bitácora](RELEASE_AUDIT_LOG.md).
 
@@ -22,7 +26,7 @@ Actualización desde 3.0.236: mini Pomodoro nativo, notificación de finalizaci�
 
 ## Estable Android Direct — 0.2.24 (versionCode 26), suspendido
 
-[Release pareada histórica 3.0.235 / Android 0.2.24](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24), publicada 2026-11-27 09:33:26 UTC, 13 assets intactos. El endpoint `releases/latest` permanece en ese tag para preservar el actualizador Android existente. No hay nueva APK, cambio de firma, publicación Store/MSIX ni Developer Edition. Windows descubre `v3.0.240` como estable independiente. La aceptación física y de cuentas reales sigue pendiente; avance integral 8/15 (53%).
+[Release pareada histórica 3.0.235 / Android 0.2.24](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.235-android-v0.2.24), publicada 2026-11-27 09:33:26 UTC, 13 assets intactos. El endpoint `releases/latest` permanece en ese tag para preservar el actualizador Android existente. No hay nueva APK, cambio de firma, publicación Store/MSIX ni Developer Edition. Windows descubre `v3.0.241` como estable independiente. La aceptación física y de cuentas reales sigue pendiente; avance integral 8/15 (53%).
 
 ---
 
