@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 19
   },
   "finding_total": 19,
-  "inventory_fingerprint": "a8070bda9f4dbcce3af8cc0932301a07228009b82b67f7941de0021f1328c99b",
+  "inventory_fingerprint": "d838a4f6b4e717866f6e3cbeb145841053186141cafc18ddc33f2c9082d32ff9",
   "evidence_fingerprint": "7b4aa5507e3b10566a93a224c1d75489f61e057942b692d9fc06e0608faaa256",
   "files": [
     {
@@ -470,7 +470,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e06e1cf6a5da7762b5b4842ae9c8e0f492ff6f15"
+      "blob": "f32c929254c0c4670e24b60e081ae28b18c86757"
     },
     {
       "path": "tools/repository_file_auditor.py",
@@ -512,7 +512,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "32bb35c718368194f4d9e72155082f728ae31df9"
+      "blob": "d367932aad4c1fcdbcd337042a9aefc598279013"
     },
     {
       "path": "tools/test_publisher_v3230.py",
