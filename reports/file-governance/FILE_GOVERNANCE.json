@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 19
   },
   "finding_total": 19,
-  "inventory_fingerprint": "d838a4f6b4e717866f6e3cbeb145841053186141cafc18ddc33f2c9082d32ff9",
+  "inventory_fingerprint": "20475ee8df7a8c2af25cba1aad46460cde7079cbbb9dfc15a43e899133a15a95",
   "evidence_fingerprint": "7b4aa5507e3b10566a93a224c1d75489f61e057942b692d9fc06e0608faaa256",
   "files": [
     {
@@ -358,7 +358,7 @@
       "role": "unknown",
       "purpose": "function unknown: owner classification required",
       "certainty": "unknown",
-      "blob": "274dc3e68440bd36394f483f8f8c3573118ca963"
+      "blob": "27d765f5fbf078ef3a7cd620c9309bca82a8d466"
     },
     {
       "path": "AGENTS.md",
