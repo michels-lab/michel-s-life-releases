@@ -707,6 +707,27 @@ class RuntimeRepairEvidenceTests(unittest.TestCase):
             "e798592a1d2948bbfca592fa293355e5e95f71172d1c5febfcf3cd4d4ea4d0b6"))
         self.assertEqual(PRIOR_EXE_PINS["3.0.240"],
             "3efa4f54b2e8eae4c9b1ca3755d0e0de6564e1a99bcb7c15de0945b5b4c1b7d5")
+    def test_exact_240_full_verifier_requires_runtime_repair_and_frames(self):
+        fixture=HorizontalWindowsTests("test_horizontal_requires_both_actual_surfaces")
+        fixture.version="3.0.240";fixture.prior="3.0.239"
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        f=fixture.f
+        with self.assertRaisesRegex(ValueError,"runtime repair evidence"):fixture.run_recovery()
+        path=f.upgrade/"runtime-repair-startup-frames.json"
+        fixture.base.sample(path,f.manifest["installed_executable_sha256"])
+        f.migration["runtime_repair"]=dict(self.receipt,frames_sha256="b"*64)
+        f.write_migration()
+        with self.assertRaisesRegex(ValueError,"runtime repair frame digest mismatch"):fixture.run_recovery()
+        f.migration["runtime_repair"]["frames_sha256"]=sha(path)
+        f.write_migration()
+        launch=f.upgrade/"runtime-repair-launch.txt"
+        launch.write_text("LAUNCH PASS: fixture")
+        with self.assertRaisesRegex(ValueError,"runtime repair launch proof missing"):fixture.run_recovery()
+        launch.write_text("LAUNCH PASS: fixture\nMINIMIZE/RELAUNCH PASS: fixture")
+        fixture.run_recovery()
+        provenance=json.loads((f.dist/"release-provenance.json").read_text())
+        self.assertEqual(provenance["installed_runtime_repair"],f.migration["runtime_repair"])
     def test_no_runtime_repair_boolean_can_be_faked(self):
         from verify_windows_only_assets import validate_runtime_repair,RUNTIME_REPAIR_FLAGS
         self.assertEqual(validate_runtime_repair(self.receipt),self.receipt)

@@ -244,8 +244,15 @@ class SplitChannels(unittest.TestCase):
         checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.GATES]}
         checks["workflow_runs"] += [dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.WINDOWS_238_GATES]
         phases=[dict(name=n,status="completed",conclusion="success") for n in v.UPGRADE_STEPS]
-        def jobs(steps,upgrade_steps=phases):
-            return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else []) for n in v.JOBS]}
+        approved=[dict(name=n,status="completed",conclusion="success") for n in v.APPROVED_INTERIOR_STEPS]
+        def jobs(steps,upgrade_steps=phases,approved_steps=approved):
+            return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else approved_steps if n=="installed-windows / build" else []) for n in v.JOBS]}
+        if version=="3.0.240":
+            for bad in (None,[],approved[:1],approved[::-1],approved+[approved[0]],
+                        [approved[0],dict(approved[1],conclusion="skipped")],
+                        [approved[0],dict(approved[1],conclusion="failure")]):
+                with self.subTest(approved_steps=bad),patch.object(v,"api",side_effect=[src,jobs([],approved_steps=bad)]),self.assertRaisesRegex(ValueError,"approved interior"):
+                    v.source_gates(sha,12,version)
         step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
         with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):
             v.source_gates(sha,12,version)
