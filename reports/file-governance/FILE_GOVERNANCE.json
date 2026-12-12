@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 22
   },
   "finding_total": 22,
-  "inventory_fingerprint": "c7a1df169a5f7111c4e6f1b66cbb5f6dadbdf40db36234968edb6694e314f9fa",
+  "inventory_fingerprint": "9887ad089b6d7792101103083129b2fbcf6869098963a9b55ade3af43b61c367",
   "evidence_fingerprint": "292aade3e009993b9031c8b6f477af29f51a6f91af789a2cd7e8151bd48bcaf3",
   "files": [
     {
@@ -596,7 +596,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "1bab7552866149c0ed9f9875f20de4e1ba56adc8"
+      "blob": "8aa59ae2f7a9914da374cdb7fb33a12dcfe64410"
     },
     {
       "path": "tools/test_verify_windows_stable_release.py",
@@ -617,14 +617,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "aada1584754993be46fb23bd0c140053034bf1f7"
+      "blob": "4cfbb3478b8752c144af8e91903e6a0cab8d086e"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "431099d2b01686ebfd51fbc1cd66fe0e90f24c11"
+      "blob": "31e2ef9b130572e505bf2548ba517be84331fd4e"
     }
   ],
   "findings": [
