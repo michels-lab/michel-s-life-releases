@@ -66,7 +66,11 @@ class SplitChannels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"native_focus_completion_capture_sha256"):v.validate_provenance(p,files,34,version)
         with self.assertRaisesRegex(ValueError,"unapproved Windows version"):v.model(w,"3.0.999")
     def test_recovery_version_requires_native_brand_and_exact_checkpoints(self):
-        version="3.0.238";tag="v"+version
+        self.check_recovery_version("3.0.238")
+    def test_horizontal_version_inherits_all_recovery_gates(self):
+        self.check_recovery_version("3.0.239")
+    def check_recovery_version(self,version):
+        tag="v"+version
         names=[f"MichelsLife-{kind}v{version}.exe" for kind in ("Setup-","Portable-","")]
         w=release(tag,[*names,*(n+".sha256" for n in names),"AppBundle.zip","michels_life_icon.ico","release-provenance.json"])
         files=v.model(w,version)
@@ -80,6 +84,12 @@ class SplitChannels(unittest.TestCase):
         p.update({key:"f"*64 for key in v.NEXT_EVIDENCE_DIGESTS})
         with self.assertRaisesRegex(ValueError,"startup brand"):v.validate_provenance(p,files,34,version)
         p["native_startup_brand_capture_sha256"]="a"*64
+        if version=="3.0.239":
+            with self.assertRaisesRegex(ValueError,"horizontal startup compact evidence"):v.validate_provenance(p,files,34,version)
+            p["native_startup_brand_layout"]="horizontal-v2"
+            p["native_startup_brand_compact_capture_sha256"]="a"*64
+            with self.assertRaisesRegex(ValueError,"horizontal startup compact evidence"):v.validate_provenance(p,files,34,version)
+            p["native_startup_brand_compact_capture_sha256"]="b"*64
         with self.assertRaisesRegex(ValueError,"native recovery checkpoints"):v.validate_provenance(p,files,34,version)
         p["native_recovery_checks"]=sorted(v.RECOVERY_CHECKS)
         with self.assertRaisesRegex(ValueError,"restart provenance missing"):v.validate_provenance(p,files,34,version)
@@ -220,6 +230,10 @@ class SplitChannels(unittest.TestCase):
         self.assertNotIn("Android UI smoke",v.GATES)
 
     def test_238_requires_exact_successful_process_tree_step(self):
+        self.check_exact_source_gates("3.0.238")
+    def test_239_requires_exact_successful_process_tree_step(self):
+        self.check_exact_source_gates("3.0.239")
+    def check_exact_source_gates(self,version):
         sha="a"*40
         src=dict(head_sha=sha,head_branch="main",event="push",name="Windows first — exact candidate installer",status="completed",conclusion="success")
         checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.GATES]}
@@ -229,7 +243,7 @@ class SplitChannels(unittest.TestCase):
             return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else []) for n in v.JOBS]}
         step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
         with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):
-            v.source_gates(sha,12,"3.0.238")
+            v.source_gates(sha,12,version)
         for required in v.WINDOWS_238_GATES:
             for changes in (None,{"head_sha":"b"*40},{"head_branch":"other"},{"event":"pull_request"},
                             {"status":"in_progress"},{"conclusion":"skipped"},{"conclusion":"failure"}):
@@ -237,18 +251,18 @@ class SplitChannels(unittest.TestCase):
                       for row in checks["workflow_runs"] if row["name"]!=required or changes is not None]
                 with self.subTest(required=required,changes=changes):
                     with patch.object(v,"api",side_effect=[src,jobs([step]),{"workflow_runs":rows}]),self.assertRaisesRegex(ValueError,"missing exact shared/Windows gate"):
-                        v.source_gates(sha,12,"3.0.238")
+                        v.source_gates(sha,12,version)
         for steps in (None,[],[dict(step,conclusion="skipped")],[dict(step,conclusion="failure")],
                       [dict(step,status="in_progress")],[step,step],[dict(step,name="Unrelated test")]):
             with self.subTest(steps=steps):
                 with patch.object(v,"api",side_effect=[src,jobs(steps)]),self.assertRaisesRegex(ValueError,"process tree regression"):
-                    v.source_gates(sha,12,"3.0.238")
+                    v.source_gates(sha,12,version)
         for bad in (None,[],phases[:-1],phases[::-1],phases+[phases[0]],
                     [dict(phases[0],conclusion="skipped"),*phases[1:]],
                     [dict(phases[0],status="in_progress"),*phases[1:]]):
             with self.subTest(upgrade_steps=bad):
                 with patch.object(v,"api",side_effect=[src,jobs([step],bad)]),self.assertRaisesRegex(ValueError,"phased installed upgrade"):
-                    v.source_gates(sha,12,"3.0.238")
+                    v.source_gates(sha,12,version)
         for legacy in ("3.0.236","3.0.237"):
             with patch.object(v,"api",side_effect=[src,jobs([],[]),checks]):
                 v.source_gates(sha,12,legacy)

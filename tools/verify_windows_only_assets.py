@@ -20,9 +20,18 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.237": ("3.0.236", "v3.0.236",
                             "12d9d8a6e6c6eff1519eeff678c3e3c7dc3c9e4d91dfe7989369d4b5f25b0ee0"),
                 "3.0.238": ("3.0.237", "v3.0.237",
-                            "3116606ffcaa1a66871074975756adc82b7f60480f2ca26ad93ac18ab340b9a0")}
+                            "3116606ffcaa1a66871074975756adc82b7f60480f2ca26ad93ac18ab340b9a0"),
+                "3.0.239": ("3.0.238", "v3.0.238",
+                            "7ff4b8e8acbde05d3dc1db0055604860f22ca4b351364d4073423eb1cef2a448")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
-                  "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3"}
+                  "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
+                  "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7"}
+
+def evidence_at_least(version, minimum):
+    # A future version inherits earlier evidence, but only after explicit pinning.
+    require(version in UPGRADE_PINS, "invalid or unpinned next Windows version")
+    return tuple(map(int,version.split("."))) >= tuple(map(int,minimum.split(".")))
+
 MINI_CHECKS = {"native-floating-focus-pause-resume-dismiss-restore-hide",
                "native-floating-focus-close-keeps-app-and-session"}
 MINI_COMMAND_CHECK = "native-mini-distinct-transport-and-stale-command-rejected"
@@ -283,6 +292,42 @@ def verify_startup_brand(visual, manifest):
         require(other.get("sha256")!=actual,"startup brand capture duplicates another surface")
     return actual
 
+def verify_horizontal_startup_brand(visual, manifest):
+    """New evidence only; historical 3.0.238 keeps its immutable contract."""
+    from PIL import Image
+    captures = [manifest.get("startup_brand_capture",{}), manifest.get("startup_brand_compact_capture",{})]
+    filenames = ("windows-startup-brand.png", "windows-startup-brand-compact.png")
+    hashes, sizes = [], []
+    for capture, filename in zip(captures, filenames):
+        require(capture.get("path")==filename and capture.get("capture_method")=="native-composited-screen"
+                and capture.get("layout")=="horizontal-v2", "horizontal startup capture identity missing")
+        dpi=capture.get("dpi")
+        require(type(dpi) is int and 72<=dpi<=384,"horizontal startup DPI missing")
+        path=visual/filename
+        require(path.is_file() and digest(path)==capture.get("sha256"),"horizontal startup capture digest mismatch")
+        width,height=png_dimensions(path,(300,200),(3000,2000))
+        require((capture.get("width"),capture.get("height"))==(width,height),"horizontal startup dimensions mismatch")
+        u=min(dpi/96,width/400,height/240)
+        cx=width/2;cy=(height-218*u)/2+80*u
+        product_side=int(160*u);studio_side=144*u
+        rects=((int(cx-92*u-product_side/2),int(cy-product_side/2),product_side),
+               (int(cx+100*u-studio_side/2),int(cy-studio_side/2),int(studio_side)))
+        with Image.open(path) as raw:
+            rgb=raw.convert("RGB")
+            for x,y,side in rects:
+                require(side>=90 and x>=0 and y>=0 and x+side<=width and y+side<=height,
+                        "horizontal startup mark is clipped or too small")
+                pixels=[rgb.getpixel((xx,yy)) for yy in range(y,y+side,2) for xx in range(x,x+side,2)]
+                foreground=[p for p in pixels if max(abs(p[0]-5),abs(p[1]-8),abs(p[2]-22))>60]
+                require(len(foreground)>=max(40,len(pixels)*.03) and len(set(foreground))>=12,
+                        "horizontal startup mark absent or lacks real image detail")
+        hashes.append(digest(path));sizes.append((width,height))
+    require(hashes[0]!=hashes[1] and sizes[0][0]-sizes[1][0]>=24 and sizes[0][1]-sizes[1][1]>=24,
+            "compact startup capture not a distinct smaller native viewport")
+    for other in [*manifest["captures"],manifest.get("mini_capture",{}),manifest.get("focus_completion_capture",{})]:
+        require(other.get("sha256") not in hashes,"horizontal startup duplicates another surface")
+    return hashes[1]
+
 def validate_palette_temporal_metrics(m):
     fields={"path","sha256","frames","brand_frames","heading_frames","bad_frames","elapsed_ms","max_gap_ms"}
     require(isinstance(m,dict) and set(m)==fields and m["path"]=="palette-temporal.json"
@@ -342,11 +387,11 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     checks = manifest.get("checks")
     required_checks = {"fresh-onboarding-confirmed-and-persisted", "synthetic-alarm-created",
                        "synthetic-alarm-persisted-after-reload"}
-    if version in ("3.0.237","3.0.238"):
+    if evidence_at_least(version,"3.0.237"):
         required_checks |= MINI_CHECKS | COMPLETION_CHECKS
-    if version=="3.0.238":
+    if evidence_at_least(version,"3.0.238"):
         required_checks |= OWNER_POLISH_CHECKS | RECOVERY_CHECKS | {MINI_COMMAND_CHECK,PALETTE_TEMPORAL_CHECK}
-    # The unpublished 3.0.238 must prove both owner fixes, not only an older candidate.
+    # Newer pinned versions must retain the complete exact checkpoint set.
     allowed_sets=[required_checks]
     require(isinstance(checks,list) and all(isinstance(check,str) for check in checks)
             and len(checks)==len(set(checks)) and set(checks) in allowed_sets,
@@ -412,14 +457,17 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
             "native CSS viewport separation too small")
     verify_about_identity(manifest, by_view)
     extra={}
-    if version=="3.0.238":
+    if evidence_at_least(version,"3.0.238"):
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
+        if evidence_at_least(version,"3.0.239"):
+            extra["native_startup_brand_compact_capture_sha256"]=verify_horizontal_startup_brand(visual,manifest)
+            extra["native_startup_brand_layout"]="horizontal-v2"
         extra["native_recovery_checks"]=sorted(RECOVERY_CHECKS)
         extra["native_mini_command_checks"]=[MINI_COMMAND_CHECK]
         extra["native_palette_temporal"]=verify_palette_temporal(visual,manifest)
         extra["native_recovery_restart"]=verify_recovery_restart(manifest.get("recovery_restart"),next(iter(processes))[0])
         extra["native_interruption"]=verify_interruption(manifest.get("interruption"),extra["native_recovery_restart"]["first_pid"])
-    if version in ("3.0.237","3.0.238"):
+    if evidence_at_least(version,"3.0.237"):
         extra["native_mini_capture_sha256"]=verify_mini_and_startup(visual,manifest)
         extra["native_focus_completion_capture_sha256"]=verify_focus_completion(visual,manifest)
         extra["cold_startup_frame_sha256"]=verify_startup_sample(visual/"cold-startup-frames.json",manifest["installed_executable_sha256"],True)
@@ -429,7 +477,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     require(migration.get("source_commit") == source_sha and migration.get("from_version") == prior_version and migration.get("prior_release_tag") == prior_tag and migration.get("to_version") == version, "installed upgrade source/version mismatch")
     require(migration.get("candidate_setup_sha256") == digest(windows / names[0]), "installed upgrade Setup mismatch")
     require(migration.get("prior_setup_sha256") == prior_hash, "prior public Setup digest mismatch")
-    if version=="3.0.238":
+    if evidence_at_least(version,"3.0.238"):
         stage_path=upgrade/"upgrade-stage.json"
         require(stage_path.is_file(),"final upgrade stage receipt missing")
         stage=json.loads(stage_path.read_text(encoding="utf-8-sig"))
@@ -451,7 +499,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     required = {"prior-stable-installed-and-launched", "in-place-upgrade-preserves-prior-profile-bytes",
                 "synthetic-backup-preserved", "upgraded-executable-launched", "synthetic-backup-survives-relaunch",
                 "uninstall-preserves-synthetic-backup"}
-    if version in ("3.0.237","3.0.238"):
+    if evidence_at_least(version,"3.0.237"):
         required.add("upgraded-startup-samples-clean")
         extra["prior_startup_frame_sha256"]=verify_startup_sample(upgrade/"prior-startup-frames.json",PRIOR_EXE_PINS[version],False)
         extra["upgraded_startup_frame_sha256"]=verify_startup_sample(upgrade/"upgraded-startup-frames.json",manifest["installed_executable_sha256"],True)
