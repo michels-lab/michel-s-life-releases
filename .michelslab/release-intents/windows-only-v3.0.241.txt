@@ -1,0 +1,31 @@
+{
+  "schema": "michelslab.windows-only-stable-destination-intent.v1",
+  "request": "operacion-granada-stable-release",
+  "product": "Michel's Life",
+  "windows_version": "3.0.241",
+  "source_sha": "8df419bb74e2ba7e2193e1f1fdf87ec6d8572cc0",
+  "source_run": 48954724756,
+  "preserve_android_latest": "v3.0.235-android-v0.2.24",
+  "stable_only": true,
+  "owner_platform_decision": "Windows-first; Android suspended; post-publication owner review; current Granada conditional authority.",
+  "validated_source_pr": 282,
+  "validated_binary_artifact": 16608478478,
+  "validated_visual_artifact": 16609185773,
+  "validated_upgrade_artifact": 16609041120,
+  "validated_distribution_pr": 52,
+  "validated_distribution_merge": "bfae38c0ea53184e526b6e9d51d0b86fa1570d48",
+  "independent_artifact_verifier_run": 48989086135,
+  "independent_provenance_artifact": 16622339591,
+  "exact_main_workflows": {
+    "passed": 17,
+    "total": 17
+  },
+  "installed_jobs": {
+    "passed": 4,
+    "total": 4
+  },
+  "publication": "Destination-owned canonical transaction; nine immutable verified Windows assets; preserve existing Android latest and historical tags. #275/#283 excluded from exact package.",
+  "acceptance_hold_resolution": "Historical next_release_acceptance_hold tracks owner review; both source and master release_hold=false. Corrective release follows exact automated gates; owner review remains pending.",
+  "physical_acceptance": false,
+  "recovery_gate": "Exact native Chapter decoded-art retention wide/compact, installed update preserves synthetic profile and backup, locked target rejected in 245 ms before copying, independent verifier downloaded actual binary/native/upgrade artifacts. No real CCleaner or owner-PC claim."
+}
