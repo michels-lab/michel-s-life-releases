@@ -1,0 +1,82 @@
+name: Windows exact artifact verification (no publication)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.michelslab/qa-intents/windows-artifacts.json'
+      - '.github/workflows/windows-exact-artifact-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    if: github.repository == 'michels-lab/michel-s-life-releases' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: michels-lab/michel-s-life
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Bind exact successful installed run and unique artifact inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          receipt=.michelslab/qa-intents/windows-artifacts.json
+          version="$(jq -er '.version|select(type=="string" and test("^3\\.0\\.[0-9]+$"))' "$receipt")"
+          sha="$(jq -er '.source_sha|select(type=="string" and test("^[0-9a-f]{40}$"))' "$receipt")"
+          run="$(jq -er '.source_run|select(type=="number" and .>0 and floor==.)' "$receipt")"
+          gh api "repos/$SOURCE/actions/runs/$run" > run.json
+          jq -e --arg sha "$sha" '.head_sha==$sha and .name=="Windows first — exact candidate installer" and .status=="completed" and .conclusion=="success"' run.json >/dev/null
+          gh api "repos/$SOURCE/actions/runs/$run/jobs?per_page=100" > jobs.json
+          for job in build prepare-upgrade-predecessor native-visual upgrade-existing-install; do
+            jq -e --arg name "installed-windows / $job" '[.jobs[]|select(.name==$name)]|length==1 and all(.[];.status=="completed" and .conclusion=="success")' jobs.json >/dev/null
+          done
+          gh api "repos/$SOURCE/actions/runs/$run/artifacts?per_page=100" > artifacts.json
+          for name in "MichelsLife-Windows-v$version" windows-installed-native-visual windows-installed-upgrade-proof; do
+            jq -e --arg name "$name" --slurpfile receipt "$receipt" '[.artifacts[]|select(.name==$name and .expired==false)]|length==1 and all(.[];.id==$receipt[0].artifacts[$name].id and .digest==$receipt[0].artifacts[$name].digest)' artifacts.json >/dev/null
+          done
+          printf 'VERSION=%s\nSOURCE_SHA=%s\nSOURCE_RUN=%s\n' "$version" "$sha" "$run" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: MichelsLife-Windows-v${{ env.VERSION }}
+          path: windows
+          repository: michels-lab/michel-s-life
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installed-native-visual
+          path: visual
+          repository: michels-lab/michel-s-life
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installed-upgrade-proof
+          path: upgrade
+          repository: michels-lab/michel-s-life
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Run canonical distribution verifier on actual installed evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/verify_windows_only_assets.py --windows windows --visual visual --upgrade upgrade --dist dist --version "$VERSION" --sha "$SOURCE_SHA" --run "$SOURCE_RUN" --android-tag v3.0.235-android-v0.2.24
+          curl --fail --silent --show-error --location "https://raw.githubusercontent.com/$SOURCE/$SOURCE_SHA/docs/releases/v$VERSION.md" -o notes.md
+          test -s notes.md
+          echo "Verified actual binary, native images, upgrade and repair evidence; no publication or main source gate claim."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifact-preflight-provenance
+          path: dist/release-provenance.json
+          if-no-files-found: error

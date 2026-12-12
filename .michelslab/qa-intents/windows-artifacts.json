@@ -1,0 +1,20 @@
+{
+  "version": "3.0.240",
+  "source_sha": "c2004cb0a595fb30f8c5341cf8fbd8e4145f36ec",
+  "source_run": 48940572067,
+  "artifacts": {
+    "MichelsLife-Windows-v3.0.240": {
+      "id": 16602506882,
+      "digest": "sha256:db53fa06d17647ed9f0d82414948b4c14eaae44806fc092678c8d2c486eee064"
+    },
+    "windows-installed-native-visual": {
+      "id": 16602667279,
+      "digest": "sha256:877595709565a49595a9557d16214017fe65c19229bdbb6af9df47061651cb35"
+    },
+    "windows-installed-upgrade-proof": {
+      "id": 16602354712,
+      "digest": "sha256:2f00f58eb43aa635208bcd23469f55b2f992820c4c03614ac50ed43e144f59b5"
+    }
+  },
+  "purpose": "Read-only verification of actual installer artifacts; not release authorization or main source gate."
+}
