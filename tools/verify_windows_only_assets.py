@@ -293,40 +293,78 @@ def verify_startup_brand(visual, manifest):
     return actual
 
 def verify_horizontal_startup_brand(visual, manifest):
-    """New evidence only; historical 3.0.238 keeps its immutable contract."""
+    """Require both real installer languages, each at two distinct native sizes."""
     from PIL import Image
-    captures = [manifest.get("startup_brand_capture",{}), manifest.get("startup_brand_compact_capture",{})]
-    filenames = ("windows-startup-brand.png", "windows-startup-brand-compact.png")
-    hashes, sizes = [], []
-    for capture, filename in zip(captures, filenames):
-        require(capture.get("path")==filename and capture.get("capture_method")=="native-composited-screen"
-                and capture.get("layout")=="horizontal-v2", "horizontal startup capture identity missing")
+    fields=("startup_brand_capture","startup_brand_compact_capture",
+            "startup_brand_spanish_capture","startup_brand_spanish_compact_capture")
+    filenames=("windows-startup-brand.png","windows-startup-brand-compact.png",
+               "windows-startup-brand-es.png","windows-startup-brand-es-compact.png")
+    languages=("en","en","es","es")
+    for key,lang,credit in (("startup_metrics","en","Developed by"),
+                            ("startup_spanish_metrics","es","Desarrollado por")):
+        metrics=manifest.get(key,{})
+        require(isinstance(metrics,dict) and metrics.get("installLanguage")==lang
+                and metrics.get("developerCredit")==credit
+                and all(metrics.get(k) is True for k in ("coverPainted","coverFrontmostBeforeNavigation",
+                    "defaultBackgroundMatched","releasedAfterReady","coverDisposed","officialBrandPainted"))
+                and type(metrics.get("elapsedMs")) is int and metrics["elapsedMs"]>0,
+                "native installer language or lifecycle evidence missing")
+    hashes,sizes,credit_pixels=[],[],[]
+    for key,filename,lang in zip(fields,filenames,languages):
+        capture=manifest.get(key,{})
+        require(isinstance(capture,dict) and capture.get("path")==filename
+                and capture.get("capture_method")=="native-composited-screen"
+                and capture.get("layout")=="horizontal-v3-equal"
+                and capture.get("language")==lang,"horizontal startup capture identity missing")
         dpi=capture.get("dpi")
-        require(type(dpi) is int and 72<=dpi<=384,"horizontal startup DPI missing")
+        metric_key="startup_metrics" if lang=="en" else "startup_spanish_metrics"
+        dpi_key="startupCompactBrandDpi" if "compact" in filename else "startupBrandDpi"
+        require(type(dpi) is int and 72<=dpi<=384 and manifest[metric_key].get(dpi_key)==dpi,
+                "horizontal startup DPI missing or inconsistent")
         path=visual/filename
         require(path.is_file() and digest(path)==capture.get("sha256"),"horizontal startup capture digest mismatch")
         width,height=png_dimensions(path,(300,200),(3000,2000))
         require((capture.get("width"),capture.get("height"))==(width,height),"horizontal startup dimensions mismatch")
         u=min(dpi/96,width/400,height/240)
-        cx=width/2;cy=(height-218*u)/2+80*u
-        product_side=int(160*u);studio_side=144*u
-        rects=((int(cx-92*u-product_side/2),int(cy-product_side/2),product_side),
-               (int(cx+100*u-studio_side/2),int(cy-studio_side/2),int(studio_side)))
+        cx=width/2;top=(height-218*u)/2;cy=top+80*u
+        side=int(160*u)
+        rects=((int(cx-96*u-side/2),int(cy-side/2),side),
+               (int(cx+96*u-side/2),int(cy-side/2),side))
         with Image.open(path) as raw:
             rgb=raw.convert("RGB")
-            for x,y,side in rects:
-                require(side>=90 and x>=0 and y>=0 and x+side<=width and y+side<=height,
+            for x,y,n in rects:
+                require(n>=100 and x>=0 and y>=0 and x+n<=width and y+n<=height,
                         "horizontal startup mark is clipped or too small")
-                pixels=[rgb.getpixel((xx,yy)) for yy in range(y,y+side,2) for xx in range(x,x+side,2)]
+                pixels=[rgb.getpixel((xx,yy)) for yy in range(y,y+n,2) for xx in range(x,x+n,2)]
                 foreground=[p for p in pixels if max(abs(p[0]-5),abs(p[1]-8),abs(p[2]-22))>60]
                 require(len(foreground)>=max(40,len(pixels)*.03) and len(set(foreground))>=12,
                         "horizontal startup mark absent or lacks real image detail")
+            # The source gate compares actual pixels to independently rendered
+            # official marks and localized text. Independently check here that
+            # the expected credit region is nonblank and changes by language.
+            box=(int(cx+4*u),int(top+202*u),int(cx+188*u),int(top+224*u))
+            require(box[0]>=0 and box[1]>=0 and box[2]<=width and box[3]<=height,
+                    "localized startup credit is clipped")
+            crop=rgb.crop(box)
+            require(sum(max(abs(r-5),abs(g-8),abs(b-22))>60 for r,g,b in crop.getdata())>=15,
+                    "localized startup credit missing")
+            credit_pixels.append((crop.size,crop.tobytes()))
         hashes.append(digest(path));sizes.append((width,height))
-    require(hashes[0]!=hashes[1] and sizes[0][0]-sizes[1][0]>=24 and sizes[0][1]-sizes[1][1]>=24,
-            "compact startup capture not a distinct smaller native viewport")
+    require(len(set(hashes))==4,"duplicate bilingual startup capture")
+    for wide,compact in ((0,1),(2,3)):
+        require(sizes[wide][0]-sizes[compact][0]>=24 and sizes[wide][1]-sizes[compact][1]>=24,
+                "compact startup capture not a distinct smaller native viewport")
+    require(credit_pixels[0]!=credit_pixels[2] and credit_pixels[1]!=credit_pixels[3],
+            "localized startup credit did not change with installer language")
     for other in [*manifest["captures"],manifest.get("mini_capture",{}),manifest.get("focus_completion_capture",{})]:
         require(other.get("sha256") not in hashes,"horizontal startup duplicates another surface")
-    return hashes[1]
+    return {
+        "native_startup_brand_compact_capture_sha256":hashes[1],
+        "native_startup_brand_spanish_capture_sha256":hashes[2],
+        "native_startup_brand_spanish_compact_capture_sha256":hashes[3],
+        "native_startup_brand_layout":"horizontal-v3-equal",
+        "native_startup_languages":["en","es"],
+    }
 
 def validate_palette_temporal_metrics(m):
     fields={"path","sha256","frames","brand_frames","heading_frames","bad_frames","elapsed_ms","max_gap_ms"}
@@ -460,8 +498,7 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
     if evidence_at_least(version,"3.0.238"):
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         if evidence_at_least(version,"3.0.239"):
-            extra["native_startup_brand_compact_capture_sha256"]=verify_horizontal_startup_brand(visual,manifest)
-            extra["native_startup_brand_layout"]="horizontal-v2"
+            extra.update(verify_horizontal_startup_brand(visual,manifest))
         extra["native_recovery_checks"]=sorted(RECOVERY_CHECKS)
         extra["native_mini_command_checks"]=[MINI_COMMAND_CHECK]
         extra["native_palette_temporal"]=verify_palette_temporal(visual,manifest)
