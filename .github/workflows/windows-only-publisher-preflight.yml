@@ -10,6 +10,8 @@ on:
       - 'tools/test_assemble_windows_update_unified.py'
       - 'tools/verify_windows_stable_release.py'
       - 'tools/test_verify_windows_stable_release.py'
+      - 'tools/publish_windows_transaction.py'
+      - 'tools/test_publish_windows_transaction.py'
 permissions:
   contents: read
 jobs:
@@ -26,3 +28,4 @@ jobs:
           python tools/test_verify_windows_only_assets.py
           python tools/test_assemble_windows_update_unified.py
           python tools/test_verify_windows_stable_release.py
+          python tools/test_publish_windows_transaction.py
