@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from verify_windows_only_assets import digest,require,UPGRADE_PINS,evidence_at_least,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption,validate_palette_temporal_metrics,validate_runtime_repair,validate_setup_timings,CHAPTER_CHECKS,validate_auto_close_timings,AUTO_CLOSE_CHECKS,auto_close_checks,ALARM_LAYOUT_CHECKS
+from verify_windows_only_assets import digest,require,UPGRADE_PINS,evidence_at_least,NEXT_EVIDENCE_DIGESTS,RECOVERY_CHECKS,MINI_COMMAND_CHECK,verify_recovery_restart,verify_interruption,validate_palette_temporal_metrics,validate_runtime_repair,validate_setup_timings,CHAPTER_CHECKS,validate_auto_close_timings,AUTO_CLOSE_CHECKS,auto_close_checks,ALARM_LAYOUT_CHECKS,validate_language_redundancy
 from verify_latest_life_release import api,cmd,sidecar,REPO,SOURCE,HEX40,HEX64
 from assemble_windows_update_unified import OLD_TAG,ANDROID_PINS,OLD_PROVENANCE
 
@@ -140,6 +140,8 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
         require(p.get("native_chapter_checks")==sorted(CHAPTER_CHECKS),"native chapter retention evidence missing")
     if evidence_at_least(version,"3.0.243"):
         require(p.get("native_alarm_layout_checks")==sorted(ALARM_LAYOUT_CHECKS),"native alarm/notice layout and recovery evidence missing")
+    if evidence_at_least(version,"3.0.244"):
+        validate_language_redundancy(p.get("native_language_redundancy"))
     return sha,run,pub
 
 
@@ -149,6 +151,8 @@ FOCUS_ASSET_STEPS=["Pin published artwork before Focus transport repair",
                    "Verify Focus repair preserves all other packaged resources"]
 ALARM_ASSET_STEPS=["Pin published artwork before scroll-free alarm layout",
                    "Verify alarm layout preserves Focus and all other resources"]
+NATIVE_ONLY_ASSET_STEPS=["Pin exact published 3.0.243 native-only baseline",
+                         "Verify native-only repair preserves the entire packaged interior"]
 APPROVED_INTERIOR_STEPS=["Preserve approved 3.0.238 bundle for startup-only regression",
                          "Reject any unapproved change to the approved interior bundle"]
 PROCESS_TREE_STEP="Verify synthetic forced process tree termination in Windows PowerShell"
@@ -204,6 +208,13 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
             require([s.get("name") for s in actual]==ALARM_ASSET_STEPS and
                     all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
                     "missing or unsuccessful exact alarm asset comparison")
+        if version=="3.0.244" and name=="installed-windows / build":
+            steps=matching[0].get("steps")
+            require(isinstance(steps,list),"missing native-only asset step inventory")
+            actual=[s for s in steps if isinstance(s,dict) and s.get("name") in NATIVE_ONLY_ASSET_STEPS]
+            require([s.get("name") for s in actual]==NATIVE_ONLY_ASSET_STEPS and
+                    all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
+                    "missing or unsuccessful exact native-only interior comparison")
         if evidence_at_least(version,"3.0.238") and name=="installed-windows / native-visual":
             steps=matching[0].get("steps")
             require(isinstance(steps,list),"missing Windows PowerShell process tree regression step inventory")
