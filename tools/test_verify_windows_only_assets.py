@@ -782,10 +782,15 @@ class AutomaticClosePreparationTests(unittest.TestCase):
             ("running-predecessor",0,[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",done,clear]),
             ("running-candidate",0,[begin,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",done,"MLV_PREPARE_CLOSE_RELEASE_WAIT",clear])]]
         self.assertEqual(validate_auto_close_timings(rows),rows)
+        legacy_delayed=copy.deepcopy(rows)
+        legacy_delayed[4]["prepare_markers"].insert(-1,"MLV_PREPARE_CLOSE_RELEASE_WAIT")
+        self.assertEqual(validate_auto_close_timings(legacy_delayed),legacy_delayed)
         for index,key,value in [(1,"prepare_markers",[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY","MLV_PREPARE_BLOCKED_LOCK"]),
                                 (4,"prepare_markers",[begin,clear]),
                                 (5,"prepare_markers",[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",done,clear]),
                                 (5,"prepare_markers",[begin,"MLV_PREPARE_CLOSE_REQUESTED_VERIFIED",done,clear]),
+                                (4,"prepare_markers",[begin,"MLV_PREPARE_CLOSE_RELEASE_WAIT","MLV_PREPARE_CLOSE_REQUESTED_LEGACY",done,clear]),
+                                (4,"prepare_markers",[begin,"MLV_PREPARE_CLOSE_REQUESTED_LEGACY",done,"MLV_PREPARE_CLOSE_RELEASE_WAIT","MLV_PREPARE_CLOSE_RELEASE_WAIT",clear]),
                                 (5,"exit_code",7),(4,"elapsed_ms",120001),(5,"elapsed_ms",True)]:
             bad=copy.deepcopy(rows);bad[index][key]=value
             with self.subTest(index=index,key=key,value=value),self.assertRaises(ValueError):
