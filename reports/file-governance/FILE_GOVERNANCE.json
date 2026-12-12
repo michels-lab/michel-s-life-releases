@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 19
   },
   "finding_total": 19,
-  "inventory_fingerprint": "fa39b93f42c4b2cbc98344d7fded948bd06edf0b26349d254519d640fa536199",
+  "inventory_fingerprint": "8d9d2f4ed695fd777e55460e838f7c6e75f4be66789d161f360b14d2f7ea6577",
   "evidence_fingerprint": "7b4aa5507e3b10566a93a224c1d75489f61e057942b692d9fc06e0608faaa256",
   "files": [
     {
@@ -218,7 +218,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "c21183c8c9dca8410230ada2dc5c661732b44eb2"
+      "blob": "eeee4ef52f05e990c4a25473a48d21973910f08b"
     },
     {
       "path": ".michelslab/project.yml",
@@ -386,14 +386,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "73c432ce60cc5fc80de7654d9aac23f1416dc752"
+      "blob": "62db57c5ab9908d038ee14db9bbaf78a0e6ca0f7"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "a08c37fd6f5b262d3ce52cca9075dd271d135b9e"
+      "blob": "52d0f06ad9755a294eb4027e7a6c31006d931935"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -407,7 +407,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "db3df7fc2b50ff823b168c632113df5850ad91e8"
+      "blob": "f7c02ba38431f113ef7d4e7d7595f970cc434481"
     },
     {
       "path": "docs/audit/2026-12-09-windows-completion-evidence.md",
