@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-product-progress-v1",
-  "as_of": "2026-12-12",
+  "as_of": "2026-12-13",
   "repository": "michels-lab/michel-s-life-releases",
   "scope": "Finite distribution acceptance route: official Windows v3.0.237 and preserved paired Android Direct v0.2.24, distinct from application development; exact provenance, independent delivery, owner/device acceptance and HEAD audit.",
   "state": "measured",
@@ -78,11 +78,11 @@
       "detail": "Independent API verification: run 48366048590 attempt 1 SUCCESS, audited c5c8d9c6603b063d13b83c9c38044149747ffe86, observed 17a788fc39a4012b5e83b1e6e97934ee22eea7d4, fingerprint equal, 81 tracked / 77 classified / 4 excluded; exact forward compare only five generated outputs. REPORT_ONLY_DRIFT_VERIFIED at observation, not future HEAD or product acceptance."
     }
   ],
-  "current_phase": "Windows 3.0.240 final public and nine hashes independently verified; Android 0.2.24 preserved; physical owner review pending.",
+  "current_phase": "Windows 3.0.245 final independently verified, nine hashes; #62 exact publisher provenance binding, 172 offline tests PASS; Android preserved.",
   "source_report": "https://github.com/michels-lab/michel-s-life-releases/blob/main/docs/PROJECT_PROGRESS.md",
-  "source_merge_sha": "53fc624be1a4f23fbfe479e8620cd16d1443ab3f",
-  "latest_public_release": "v3.0.240",
-  "latest_public_release_url": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.240",
+  "source_merge_sha": "feb206c3aa8e7b73cc8769f3fe5846a4e790ae3d",
+  "latest_public_release": "v3.0.245",
+  "latest_public_release_url": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.245",
   "latest_public_android_release": "v3.0.235-android-v0.2.24",
   "owner_acceptance": false,
   "evidence": [
@@ -98,7 +98,10 @@
     "https://github.com/michels-lab/michel-s-life-releases/pull/35",
     "https://github.com/michels-lab/michel-s-life-releases/pull/38",
     "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48377927709",
-    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48377927645"
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/48377927645",
+    "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.245",
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/49082987057",
+    "https://github.com/michels-lab/michel-s-life-releases/actions/runs/49083134200"
   ],
   "pending": [
     "Current read verified metadata and Windows/paired-channel preservation, not fresh independent Android binary/signature verification.",
@@ -106,7 +109,7 @@
     "Android development remains suspended; preserve existing stable and do not dispatch new Android work."
   ],
   "next_audit": "Physical Windows owner review; Android device acceptance remains separate and suspended.",
-  "note": "62% (5/8) unchanged; 3.0.239 public verified, no new Android release.",
+  "note": "62% (5/8) unchanged; verified public 245, physical acceptance pending.",
   "file_steward_receipt": {
     "run_id": 48366048590,
     "run_attempt": 1,
@@ -118,16 +121,16 @@
     "scope": "historical verified observation"
   },
   "last_granada": {
-    "date": "2026-12-12",
+    "date": "2026-12-13",
     "progress_before": 62,
     "progress_after": 62,
     "verified": 5,
     "total": 8,
-    "source_sha": "27c3d055438ba3010faf4231e6afbbdf42d95ed9",
-    "source_run": 48943156832,
-    "publisher_run": 48946923686,
-    "independent_verifier_run": 48947087433,
-    "publication": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.240",
+    "source_sha": "97bca5e8c2c281af1b36dcf3670bbf2f9304cf7e",
+    "source_run": 49081683733,
+    "publisher_run": 49082987057,
+    "independent_verifier_run": 49083134200,
+    "publication": "https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.245",
     "new_release_published": true,
     "owner_acceptance": false
   },
@@ -410,5 +413,9 @@
     "independent_verifier_run": 48926723575,
     "new_release_published": true,
     "owner_acceptance": false
-  }
+  },
+  "latest_public_release_source_sha": "97bca5e8c2c281af1b36dcf3670bbf2f9304cf7e",
+  "latest_public_release_source_run": 49081683733,
+  "latest_public_release_publisher_run": 49082987057,
+  "latest_public_release_utc": "2026-12-13T07:41:40Z"
 }
