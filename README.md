@@ -2,7 +2,11 @@
 
 This public repository is the official customer-facing binary/update channel exclusively for **Michel's Life**. Application source code and development history live in the separate app repository.
 
-## Estable Windows — 3.0.243 (12-dic-2026)
+## Estable Windows — 3.0.244 (12-dic-2026)
+
+**[Instalador oficial](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.244/MichelsLife-Setup-v3.0.244.exe)** · [Portable](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.244/MichelsLife-Portable-v3.0.244.exe) · [Release y checksums](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.244). Publicada 2026-12-13T03:33:09Z; final, nueve assets. [Fuente exacta](https://github.com/michels-lab/michel-s-life/commit/cddcab160477902f318b827bc10be0d9d2067002), [instalación y actualización](https://github.com/michels-lab/michel-s-life/actions/runs/49061158946), [verificador público independiente](https://github.com/michels-lab/michel-s-life-releases/actions/runs/49062102862). Setup SHA-256 `6c4cd1e53e116609d9730d253adee2f166f0dee6b016cebf7ac57df496cc7b8c`; Portable `4fd332fdb3a049fa895f38f435da540b5cbf7eab1da816e2b25fc8a2b794ae7d`. Android suspendido e intacto. Chapter recurrente sigue pendiente de próxima corrección; no confundir candidata 3.0.245 con estable. [Bitácora](RELEASE_AUDIT_LOG.md).
+
+## Historial Windows — 3.0.243 (12-dic-2026)
 
 **[Instalador oficial](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.243/MichelsLife-Setup-v3.0.243.exe)** · [Portable](https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.243/MichelsLife-Portable-v3.0.243.exe) · [Release y checksums](https://github.com/michels-lab/michel-s-life-releases/releases/tag/v3.0.243). Publicada 2026-12-12T21:12:32Z; final, nueve assets. [Fuente exacta](https://github.com/michels-lab/michel-s-life/commit/ee79c947ffd9d6415744ecdb9c2006ba57e89772) 17/17 workflows, [instalación y actualización](https://github.com/michels-lab/michel-s-life/actions/runs/49024941414) 4/4 jobs, [verificador público independiente](https://github.com/michels-lab/michel-s-life-releases/actions/runs/49026909190) SUCCESS. Setup SHA-256 `63deff19685c5d2d26a6cecc80bd2443a8d0e4867b04422fc409f2f1abf52f17`; Portable `082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328`. Android suspendido e intacto; revisión física posterior pendiente. [Bitácora](RELEASE_AUDIT_LOG.md).
 
