@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 24
   },
   "finding_total": 24,
-  "inventory_fingerprint": "c3e688fae90b710a2b6c33414a5f385acef14cf2df4dcbd5a2b9cb0240b275be",
+  "inventory_fingerprint": "17bfcf67ed42c8051a4d66a342ce8c8548ea08049d7459f976a1500001d357e1",
   "evidence_fingerprint": "63bfca2260519c145934cb6c92e65dbdd414c4d8895a232b9c3fc70246b3db3b",
   "files": [
     {
@@ -435,14 +435,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "87d80c8e5deab1e2f806ea9a830ef54605a1ded3"
+      "blob": "8c37f5421bc727f4e696fc68d2624a0ec4acc78f"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "9b7865054519fc9a32b3792123aa92e1f07e68f2"
+      "blob": "eb91d1d70eef946e36e969cecf8e66a9709ed8ff"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -610,14 +610,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c197fdb3fad1559f32e7a51e76b5418836ed5973"
+      "blob": "482d24c85eb55aac2272cf2a20b87660a299b185"
     },
     {
       "path": "tools/test_verify_windows_stable_release.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f29b6d4fdddab2692f6564d4a7168bd07473cc4d"
+      "blob": "9803a75df431d9bde58e3fbb1ee475f4c2f00199"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -631,14 +631,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "7af8f6943a5038482659dbdd900ebc79bb83fbf8"
+      "blob": "5bc4c5421114954c978b063e556cb27f9cca52dd"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "0419f9a349fca78fe8a4a6fc5bbd06ad5cc25bc6"
+      "blob": "606e40db59d8e927645ac4a5a292c02041f3133c"
     }
   ],
   "findings": [
