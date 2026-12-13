@@ -1,20 +1,20 @@
 {
-  "version": "3.0.243",
-  "source_sha": "ee79c947ffd9d6415744ecdb9c2006ba57e89772",
-  "source_run": 49024941414,
+  "version": "3.0.244",
+  "source_sha": "cddcab160477902f318b827bc10be0d9d2067002",
+  "source_run": 49061158946,
   "artifacts": {
-    "MichelsLife-Windows-v3.0.243": {
-      "id": 16638168938,
-      "digest": "sha256:e4dd1b6e342f27e55dfc6fff51387454efca886d50c336896c6ee30e59c1377a"
+    "MichelsLife-Windows-v3.0.244": {
+      "id": 16653748884,
+      "digest": "sha256:9a7ca1561f85250b3b8480b4ef8b3dda31eba64f44a99400ae65f945e87e8f91"
     },
     "windows-installed-native-visual": {
-      "id": 16638881790,
-      "digest": "sha256:e7400dd27135a1ffadd274f3a1894e56c0e2509e4bee9293e6e00ba7a65d05b5"
+      "id": 16654103009,
+      "digest": "sha256:63fd699cb155e87cd951124e7f6ddcec5db6915a8ab2a10c15197d27a226ad92"
     },
     "windows-installed-upgrade-proof": {
-      "id": 16638621544,
-      "digest": "sha256:07530671812a8229caf368b991be1188bb1f198d57cddda00fb3b30bc509ecd4"
+      "id": 16653574587,
+      "digest": "sha256:d256837ab34171fb647f26821d19500f41cad6cf291ea0d6bb0e3efd73c94727"
     }
   },
-  "purpose": "Final exact main 17/17 workflows and 4/4 installed jobs success, attempt 1 unique artifact inventory. Independent verification; no publication in this workflow."
+  "purpose": "Final exact main 17/17 workflows, 4/4 installed jobs, attempt 1 unique artifacts; verified language redundancy and exact predecessor/interior. Independent verification only."
 }
