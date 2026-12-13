@@ -1,0 +1,31 @@
+{
+  "schema": "michelslab.windows-only-stable-destination-intent.v1",
+  "request": "operacion-granada-stable-release",
+  "product": "Michel's Life",
+  "windows_version": "3.0.244",
+  "source_sha": "cddcab160477902f318b827bc10be0d9d2067002",
+  "source_run": 49061158946,
+  "preserve_android_latest": "v3.0.235-android-v0.2.24",
+  "stable_only": true,
+  "owner_platform_decision": "Windows-first, Android suspended; current Granada conditional authority, physical review post-publication.",
+  "validated_source_pr": 289,
+  "validated_binary_artifact": 16653748884,
+  "validated_visual_artifact": 16654103009,
+  "validated_upgrade_artifact": 16653574587,
+  "validated_distribution_pr": 60,
+  "validated_distribution_merge": "c0a2f5dfc501e443679c0daf49a31c99b2ba6a2f",
+  "independent_artifact_verifier_run": 49061851700,
+  "independent_provenance_artifact": 16654580016,
+  "exact_main_workflows": {
+    "passed": 17,
+    "total": 17
+  },
+  "installed_jobs": {
+    "passed": 4,
+    "total": 4
+  },
+  "publication": "Destination-owned canonical transaction; nine immutable verified Windows assets. #291 excluded; preserve Android latest.",
+  "acceptance_hold_resolution": "Both source and master release_hold=false. Physical owner review after publication.",
+  "physical_acceptance": false,
+  "recovery_gate": "Actual installed upgrade from 3.0.243, native-only exact interior comparison, actual installed restart reestablishes language redundancy, verified Portable process transaction."
+}
