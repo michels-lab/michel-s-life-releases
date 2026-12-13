@@ -1,4 +1,5 @@
 import unittest
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -307,5 +308,62 @@ class SplitChannels(unittest.TestCase):
         self.assertIn("android_feed",s)
         verifier=Path(".github/workflows/verify-life-unified-release.yml").read_text()
         self.assertIn("verify_windows_stable_release.py --directory",verifier)
+
+class IndependentPublicationReceipt(unittest.TestCase):
+    def fixture(self):
+        import base64
+        version="3.0.245";sha="a"*40;head="b"*40;merge="c"*40
+        names=[f"MichelsLife-Windows-v{version}","windows-installed-native-visual","windows-installed-upgrade-proof"]
+        artifacts={n:dict(id=i+10,digest="sha256:"+str(i+1)*64) for i,n in enumerate(names)}
+        receipt=dict(version=version,source_sha=sha,source_run=12,artifacts=artifacts)
+        intent=dict(windows_version=version,source_sha=sha,source_run=12,
+            validated_binary_artifact=10,validated_visual_artifact=11,validated_upgrade_artifact=12,
+            independent_artifact_verifier_run=21,validated_distribution_head=head,
+            validated_distribution_merge=merge,independent_provenance_artifact=90,
+            independent_provenance_digest="sha256:"+"f"*64)
+        source=dict(total_count=3,artifacts=[dict(name=n,expired=False,**row) for n,row in artifacts.items()])
+        proof=dict(id=21,head_sha=head,head_repository=dict(full_name=v.REPO),event="pull_request",
+            name="Windows exact artifact verification (no publication)",status="completed",conclusion="success")
+        committed=dict(encoding="base64",content=base64.b64encode(json.dumps(receipt).encode()).decode())
+        merged=dict(sha=merge,parents=[dict(sha="d"*40),dict(sha=head)])
+        out=dict(total_count=1,artifacts=[dict(name="windows-artifact-preflight-provenance",id=90,
+            expired=False,digest=intent["independent_provenance_digest"])])
+        return intent,receipt,[source,proof,committed,merged,out]
+    def test_exact_independent_receipt_required(self):
+        i,r,a=self.fixture()
+        with patch.object(v,"api",side_effect=a):
+            self.assertEqual(v.verify_publication_receipt(i,r),21)
+        for key,value in (("source_sha","e"*40),("source_run",99),("validated_binary_artifact",99),
+                          ("independent_artifact_verifier_run",99),("validated_distribution_head","e"*40),
+                          ("validated_distribution_merge","e"*40),("independent_provenance_artifact",99),
+                          ("independent_provenance_digest","sha256:"+"e"*64)):
+            i,r,a=self.fixture();i[key]=value
+            with self.subTest(key=key),patch.object(v,"api",side_effect=a),self.assertRaises(ValueError):
+                v.verify_publication_receipt(i,r)
+    def test_changed_duplicate_expired_or_unmerged_artifact_rejected(self):
+        for mode in ("duplicate","expired","digest","truncated","red","other-repo","changed-receipt","unmerged","wrong-proof-digest"):
+            i,r,a=self.fixture()
+            if mode=="duplicate":
+                a[0]["artifacts"].append(dict(a[0]["artifacts"][0],id=99));a[0]["total_count"]+=1
+            if mode=="expired":a[0]["artifacts"][0]["expired"]=True
+            if mode=="digest":a[0]["artifacts"][0]["digest"]="sha256:"+"f"*64
+            if mode=="truncated":a[0]["total_count"]+=1
+            if mode=="red":a[1]["conclusion"]="failure"
+            if mode=="other-repo":a[1]["head_repository"]["full_name"]="other/repo"
+            if mode=="changed-receipt":a[2]["content"]="e30="
+            if mode=="unmerged":a[3]["parents"].pop()
+            if mode=="wrong-proof-digest":a[4]["artifacts"][0]["digest"]="sha256:"+"e"*64
+            with self.subTest(mode=mode),patch.object(v,"api",side_effect=a),self.assertRaises(ValueError):
+                v.verify_publication_receipt(i,r)
+    def test_actual_provenance_must_match_before_publication(self):
+        original=dict(source_sha="a"*40,source_run=12,assets_sha256={"Setup.exe":"b"*64})
+        self.assertEqual(v.compare_independent_provenance(original,dict(original)),original)
+        for bad in (None,{},dict(original,source_run=13),dict(original,assets_sha256={"Setup.exe":"c"*64}),
+                    dict(original,publisher_run=9)):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                v.compare_independent_provenance(original,bad)
+        workflow=Path(".github/workflows/publish-life-windows-only-destination.yml").read_text()
+        self.assertLess(workflow.index("verify_publication_receipt(intent,receipt)"),workflow.index("Download actual same-run Windows binary package"))
+        self.assertLess(workflow.index("compare_independent_provenance(generated,independent)"),workflow.index("Bind Windows publisher identity"))
 
 if __name__=="__main__":unittest.main()
