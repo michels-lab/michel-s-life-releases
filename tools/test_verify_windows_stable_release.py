@@ -238,6 +238,8 @@ class SplitChannels(unittest.TestCase):
         self.check_exact_source_gates("3.0.240")
     def test_244_requires_exact_native_only_interior_steps(self):
         self.check_exact_source_gates("3.0.244")
+    def test_245_requires_exact_chapter_recovery_interior_steps(self):
+        self.check_exact_source_gates("3.0.245")
     def test_239_requires_exact_successful_process_tree_step(self):
         self.check_exact_source_gates("3.0.239")
     def check_exact_source_gates(self,version):
@@ -246,7 +248,7 @@ class SplitChannels(unittest.TestCase):
         checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.GATES]}
         checks["workflow_runs"] += [dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.WINDOWS_238_GATES]
         phases=[dict(name=n,status="completed",conclusion="success") for n in v.UPGRADE_STEPS]
-        approved=[dict(name=n,status="completed",conclusion="success") for n in (v.NATIVE_ONLY_ASSET_STEPS if version=="3.0.244" else v.APPROVED_INTERIOR_STEPS)]
+        approved=[dict(name=n,status="completed",conclusion="success") for n in (v.CONVERGENCE_245_ASSET_STEPS if version=="3.0.245" else v.NATIVE_ONLY_ASSET_STEPS if version=="3.0.244" else v.APPROVED_INTERIOR_STEPS)]
         def jobs(steps,upgrade_steps=phases,approved_steps=approved):
             return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else approved_steps if n=="installed-windows / build" else []) for n in v.JOBS]}
         if version=="3.0.240":
@@ -260,6 +262,13 @@ class SplitChannels(unittest.TestCase):
                         [approved[0],dict(approved[1],conclusion="skipped")],
                         [approved[0],dict(approved[1],conclusion="failure")]):
                 with self.subTest(native_only_steps=bad),patch.object(v,"api",side_effect=[src,jobs([],approved_steps=bad)]),self.assertRaisesRegex(ValueError,"native-only"):
+                    v.source_gates(sha,12,version)
+        if version=="3.0.245":
+            for bad in (None,[],approved[:1],approved[::-1],approved+[approved[0]],
+                        [approved[0],dict(approved[1],conclusion="skipped")],
+                        [approved[0],dict(approved[1],conclusion="failure")],
+                        [approved[0],dict(approved[1],name=v.NATIVE_ONLY_ASSET_STEPS[1])]):
+                with self.subTest(chapter_recovery_steps=bad),patch.object(v,"api",side_effect=[src,jobs([],approved_steps=bad)]),self.assertRaisesRegex(ValueError,"245 Chapter/recovery"):
                     v.source_gates(sha,12,version)
         step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
         with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):

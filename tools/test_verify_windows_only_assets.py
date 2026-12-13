@@ -839,5 +839,20 @@ class NativeOnly244EvidenceTests(unittest.TestCase):
             with self.subTest(missing=key),self.assertRaises(ValueError):
                 validate_language_redundancy({k:v for k,v in good.items() if k!=key})
 
+class Convergence245EvidenceTests(unittest.TestCase):
+    def test_245_predecessor_and_native_proof_are_strict(self):
+        from verify_windows_only_assets import CONVERGENCE_245_CHECKS,validate_convergence_245_checks
+        self.assertEqual(UPGRADE_PINS["3.0.245"],("3.0.244","v3.0.244","6c4cd1e53e116609d9730d253adee2f166f0dee6b016cebf7ac57df496cc7b8c"))
+        self.assertEqual(PRIOR_EXE_PINS["3.0.245"],"4fd332fdb3a049fa895f38f435da540b5cbf7eab1da816e2b25fc8a2b794ae7d")
+        good=sorted(CONVERGENCE_245_CHECKS)
+        self.assertEqual(len(good),3)
+        self.assertEqual(validate_convergence_245_checks(good),good)
+        for missing in good:
+            with self.subTest(missing=missing),self.assertRaises(ValueError):
+                validate_convergence_245_checks([x for x in good if x!=missing])
+        for bad in (None,{},good[::-1],good+[good[0]],good+["unrelated"]):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                validate_convergence_245_checks(bad)
+
 if __name__=="__main__":
     unittest.main()

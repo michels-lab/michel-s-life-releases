@@ -32,7 +32,9 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.243": ("3.0.242","v3.0.242",
                             "af14576d3994c4c2095c3d6b6a6b012144c4b9607545465a476ae42a4d90e18e"),
                 "3.0.244": ("3.0.243","v3.0.243",
-                            "63deff19685c5d2d26a6cecc80bd2443a8d0e4867b04422fc409f2f1abf52f17")}
+                            "63deff19685c5d2d26a6cecc80bd2443a8d0e4867b04422fc409f2f1abf52f17"),
+                "3.0.245": ("3.0.244","v3.0.244",
+                            "6c4cd1e53e116609d9730d253adee2f166f0dee6b016cebf7ac57df496cc7b8c")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
                   "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7",
@@ -40,7 +42,8 @@ PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a
                   "3.0.241": "1f881300740b224f9dbb97b93214574bf4cf74d96a266ae46718e40dc23f7859",
                   "3.0.242": "5443682c9c4401dda984feeec6776cd29e2c6faebce76791a3e96d17124ea2e2",
                   "3.0.243": "9ab887c69240147c8a856e22c586101bd4a26e0611aa747a276d6913671113e1",
-                  "3.0.244": "082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328"}
+                  "3.0.244": "082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328",
+                  "3.0.245": "4fd332fdb3a049fa895f38f435da540b5cbf7eab1da816e2b25fc8a2b794ae7d"}
 
 RUNTIME_REPAIR_FLAGS = (
     "same_length_corruption","missing_focus_script","exact_index_restored",
@@ -57,6 +60,18 @@ def validate_runtime_repair(receipt):
     return receipt
 
 CHAPTER_CHECKS = {"native-chapter-decoded-art-retained-wide", "native-chapter-decoded-art-retained-compact"}
+
+# 245 must prove painted pixels in both installed viewport classes, and actual
+# explicit previous-copy cancellation with a damaged neighbor. Decode alone
+# or the old 244 native manifest must never authorize this new stable.
+CONVERGENCE_245_CHECKS = {"native-chapter-painted-art-contribution-wide",
+                          "native-chapter-painted-art-contribution-compact",
+                          "native-board-catalog-damaged-neighbor-cancel"}
+
+def validate_convergence_245_checks(checks):
+    require(isinstance(checks,list) and checks==sorted(CONVERGENCE_245_CHECKS),
+            "245 Chapter painted-pixel or damaged-board recovery evidence missing")
+    return checks
 
 AUTO_CLOSE_CHECKS = {"running-predecessor-closed-automatically-without-force",
                      "running-candidate-verified-checkpoint-close",
@@ -539,6 +554,8 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         required_checks |= CHAPTER_CHECKS
     if evidence_at_least(version,"3.0.243"):
         required_checks |= ALARM_LAYOUT_CHECKS
+    if evidence_at_least(version,"3.0.245"):
+        required_checks |= CONVERGENCE_245_CHECKS
     # Newer pinned versions must retain the complete exact checkpoint set.
     allowed_sets=[required_checks]
     require(isinstance(checks,list) and all(isinstance(check,str) for check in checks)
@@ -675,6 +692,9 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         extra["native_alarm_layout_checks"]=sorted(ALARM_LAYOUT_CHECKS)
     if evidence_at_least(version,"3.0.244"):
         extra["native_language_redundancy"]=validate_language_redundancy(manifest.get("language_redundancy"))
+    if evidence_at_least(version,"3.0.245"):
+        extra["native_chapter_recovery_checks"]=validate_convergence_245_checks(
+            sorted(set(checks) & CONVERGENCE_245_CHECKS))
     upgrade_checks = migration.get("checks")
     require(isinstance(upgrade_checks,list) and len(upgrade_checks)==len(required) and
             all(isinstance(check,str) for check in upgrade_checks) and set(upgrade_checks)==required,
