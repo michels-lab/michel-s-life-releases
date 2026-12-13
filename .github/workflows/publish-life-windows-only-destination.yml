@@ -41,7 +41,8 @@ jobs:
           # tags cannot be replaced (the exact-tag 404 gate below remains).
           PYTHONPATH=tools python3 -c 'import sys; from verify_windows_only_assets import UPGRADE_PINS; sys.exit(0 if sys.argv[1] in UPGRADE_PINS else 1)' "$version"
           test "$android_tag" = "v3.0.235-android-v0.2.24"
-          printf 'VERSION=%s\nTAG=v%s\nSOURCE_RUN=%s\nSOURCE_SHA=%s\nANDROID_TAG=%s\n' "$version" "$version" "$source_run" "$source_sha" "$android_tag" >> "$GITHUB_ENV"
+          require_independent="$(PYTHONPATH=tools python3 -c 'import sys; from verify_windows_only_assets import evidence_at_least; print(int(evidence_at_least(sys.argv[1],"3.0.245")))' "$version")"
+          printf 'VERSION=%s\nTAG=v%s\nSOURCE_RUN=%s\nSOURCE_SHA=%s\nANDROID_TAG=%s\nREQUIRE_INDEPENDENT_RECEIPT=%s\n' "$version" "$version" "$source_run" "$source_sha" "$android_tag" "$require_independent" >> "$GITHUB_ENV"
       - name: Require exact main source and every applicable Windows gate
         shell: bash
         run: |
@@ -53,7 +54,7 @@ jobs:
           android_feed(api(f"repos/{REPO}/releases/latest"))
           PY
       - name: Bind exact independent artifact receipt before download
-        if: ${{ env.VERSION == '3.0.245' }}
+        if: ${{ env.REQUIRE_INDEPENDENT_RECEIPT == '1' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -68,7 +69,7 @@ jobs:
               env.write(f"INDEPENDENT_RUN={run}\n")
           PY
       - name: Download exact independent verification provenance
-        if: ${{ env.VERSION == '3.0.245' }}
+        if: ${{ env.REQUIRE_INDEPENDENT_RECEIPT == '1' }}
         uses: actions/download-artifact@v4
         with:
           name: windows-artifact-preflight-provenance
@@ -113,7 +114,7 @@ jobs:
           curl --fail --silent --show-error --location "https://raw.githubusercontent.com/$SOURCE/$SOURCE_SHA/docs/releases/v$VERSION.md" -o notes.md
           test -s notes.md
       - name: Require identical independently verified provenance before publishing
-        if: ${{ env.VERSION == '3.0.245' }}
+        if: ${{ env.REQUIRE_INDEPENDENT_RECEIPT == '1' }}
         shell: bash
         run: |
           set -euo pipefail

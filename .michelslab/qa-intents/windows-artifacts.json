@@ -1,20 +1,20 @@
 {
   "version": "3.0.245",
-  "source_sha": "56433326118699b2387a1ec2365d3b254e8b5ee7",
-  "source_run": 49080655407,
+  "source_sha": "97bca5e8c2c281af1b36dcf3670bbf2f9304cf7e",
+  "source_run": 49081683733,
   "artifacts": {
     "MichelsLife-Windows-v3.0.245": {
-      "id": 16662390789,
-      "digest": "sha256:a3fc468ffe9aa8533d24ebd00d1630ecb581c3a58e6914dfb5db6496b313ec7c"
+      "id": 16662198116,
+      "digest": "sha256:1728dcce2b9149f326d8af4740279a5b0fe69233640a277d550a0552439f67f7"
     },
     "windows-installed-native-visual": {
-      "id": 16662920235,
-      "digest": "sha256:29004a3e41354de060a379a1852bb80765cc13bd1337a8f6a7cfd598a74dffa4"
+      "id": 16663200980,
+      "digest": "sha256:4825eb584cce8c9362da2c9b5472fa677a4eee1ceb8cd3b3e0428b45f3891818"
     },
     "windows-installed-upgrade-proof": {
-      "id": 16661679221,
-      "digest": "sha256:c314b36e2d173b97ea8e30eff87b9c51fbd0da31e53e8f54b7f0229aba4bd05a"
+      "id": 16662976624,
+      "digest": "sha256:e41fffeb1b3c940df5344f9d23b19d05071eb7b6cdbac539b79f906cb49b2aa3"
     }
   },
-  "purpose": "Independent candidate artifact gate: PR #292 exact 20/20 workflows, 4/4 installed jobs. No publication or exact-main claim. Replace with final main artifact receipt after its own gates."
+  "purpose": "Final exact main 3.0.245 installed run attempt 1, all 4 installed jobs PASS and unique artifacts. Verify actual independent artifact bytes; source UI/settings gates separately required before publication."
 }
