@@ -3,6 +3,7 @@ Never publish or edit releases; verify public bytes and exact source provenance.
 The only supported next version has a pinned predecessor.
 """
 import argparse
+import base64
 import json
 import re
 from pathlib import Path
@@ -171,6 +172,79 @@ UPGRADE_STEPS=[
     "Uninstall upgraded candidate and verify backup survives",
     "Upload non-private installed upgrade evidence"
 ]
+
+
+# The independent verifier must certify the same three immutable artifacts
+# that the publisher is about to consume. A green run alone, or a receipt
+# for a PR candidate, does not authorize a different exact-main package.
+def exact_artifact_inventory(response,expected):
+    rows=response.get("artifacts")
+    require(isinstance(rows,list) and type(response.get("total_count")) is int
+            and response["total_count"]==len(rows) and len(rows)<=100,
+            "incomplete artifact inventory")
+    for name,record in expected.items():
+        require(isinstance(record,dict) and set(record)=={"id","digest"}
+                and type(record["id"]) is int and record["id"]>0
+                and isinstance(record["digest"],str)
+                and re.fullmatch(r"sha256:[0-9a-f]{64}",record["digest"]),
+                "invalid independent artifact identity: "+name)
+        matching=[r for r in rows if isinstance(r,dict) and r.get("name")==name and r.get("expired") is False]
+        require(len(matching)==1 and matching[0].get("id")==record["id"]
+                and matching[0].get("digest")==record["digest"],
+                "missing, duplicate or changed independent artifact: "+name)
+
+
+def verify_publication_receipt(intent,receipt):
+    version=intent.get("windows_version")
+    sha=intent.get("source_sha")
+    run=intent.get("source_run")
+    require(version in UPGRADE_PINS and evidence_at_least(version,"3.0.245")
+            and isinstance(sha,str) and HEX40.fullmatch(sha) and type(run) is int and run>0,
+            "invalid independent publication source identity")
+    require(receipt.get("version")==version and receipt.get("source_sha")==sha
+            and receipt.get("source_run")==run,"independent receipt does not bind exact main source")
+    names={f"MichelsLife-Windows-v{version}":"validated_binary_artifact",
+           "windows-installed-native-visual":"validated_visual_artifact",
+           "windows-installed-upgrade-proof":"validated_upgrade_artifact"}
+    artifacts=receipt.get("artifacts")
+    require(isinstance(artifacts,dict) and set(artifacts)==set(names),"independent receipt inventory mismatch")
+    for name,key in names.items():
+        require(isinstance(artifacts[name],dict) and type(intent.get(key)) is int
+                and artifacts[name].get("id")==intent[key],"publication intent artifact mismatch: "+name)
+    exact_artifact_inventory(api(f"repos/{SOURCE}/actions/runs/{run}/artifacts?per_page=100"),artifacts)
+    preflight=intent.get("independent_artifact_verifier_run")
+    head=intent.get("validated_distribution_head")
+    merge=intent.get("validated_distribution_merge")
+    require(type(preflight) is int and preflight>0 and isinstance(head,str) and HEX40.fullmatch(head)
+            and isinstance(merge,str) and HEX40.fullmatch(merge),"independent preflight identity invalid")
+    proof=api(f"repos/{REPO}/actions/runs/{preflight}")
+    require(proof.get("id")==preflight and proof.get("head_sha")==head
+            and (proof.get("head_repository") or {}).get("full_name")==REPO
+            and proof.get("event")=="pull_request"
+            and proof.get("name")=="Windows exact artifact verification (no publication)"
+            and proof.get("status")=="completed" and proof.get("conclusion")=="success",
+            "independent preflight is not successful exact destination head")
+    committed=api(f"repos/{REPO}/contents/.michelslab/qa-intents/windows-artifacts.json?ref={head}")
+    try:
+        require(committed.get("encoding")=="base64","independent committed receipt encoding")
+        raw=base64.b64decode("".join(committed["content"].split()),validate=True)
+        require(json.loads(raw)==receipt,"independent committed receipt changed")
+    except (KeyError,TypeError,UnicodeError,ValueError) as exc:
+        raise ValueError("independent committed receipt mismatch") from exc
+    merged=api(f"repos/{REPO}/git/commits/{merge}")
+    require(merged.get("sha")==merge and head in {p.get("sha") for p in merged.get("parents",[])},
+            "independent destination receipt not integrated by exact merge")
+    exact_artifact_inventory(api(f"repos/{REPO}/actions/runs/{preflight}/artifacts?per_page=100"),
+        {"windows-artifact-preflight-provenance":{"id":intent.get("independent_provenance_artifact"),
+         "digest":intent.get("independent_provenance_digest")}})
+    return preflight
+
+
+def compare_independent_provenance(generated,independent):
+    require(isinstance(generated,dict) and isinstance(independent,dict)
+            and "publisher_run" not in generated and generated==independent,
+            "publisher provenance differs from independent verified artifact")
+    return generated
 
 
 def source_gates(sha,run,version=WINDOWS_VERSION):

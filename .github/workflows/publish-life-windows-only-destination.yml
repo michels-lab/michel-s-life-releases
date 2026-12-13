@@ -52,6 +52,30 @@ jobs:
           source_gates(os.environ["SOURCE_SHA"],int(os.environ["SOURCE_RUN"]),os.environ["VERSION"])
           android_feed(api(f"repos/{REPO}/releases/latest"))
           PY
+      - name: Bind exact independent artifact receipt before download
+        if: ${{ env.VERSION == '3.0.245' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          from verify_windows_stable_release import verify_publication_receipt
+          intent=json.loads(Path(".michelslab/release-intents/windows-only-v"+os.environ["VERSION"]+".txt").read_text())
+          receipt=json.loads(Path(".michelslab/qa-intents/windows-artifacts.json").read_text())
+          run=verify_publication_receipt(intent,receipt)
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as env:
+              env.write(f"INDEPENDENT_RUN={run}\n")
+          PY
+      - name: Download exact independent verification provenance
+        if: ${{ env.VERSION == '3.0.245' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-artifact-preflight-provenance
+          path: independent
+          repository: michels-lab/michel-s-life-releases
+          run-id: ${{ env.INDEPENDENT_RUN }}
+          github-token: ${{ github.token }}
       - name: Download actual same-run Windows binary package
         uses: actions/download-artifact@v4
         with:
@@ -88,6 +112,19 @@ jobs:
           python3 tools/verify_windows_only_assets.py --windows windows --visual visual --upgrade upgrade --dist dist --version "$VERSION" --sha "$SOURCE_SHA" --run "$SOURCE_RUN" --android-tag "$ANDROID_TAG"
           curl --fail --silent --show-error --location "https://raw.githubusercontent.com/$SOURCE/$SOURCE_SHA/docs/releases/v$VERSION.md" -o notes.md
           test -s notes.md
+      - name: Require identical independently verified provenance before publishing
+        if: ${{ env.VERSION == '3.0.245' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from verify_windows_stable_release import compare_independent_provenance
+          generated=json.loads(Path("dist/release-provenance.json").read_text())
+          independent=json.loads(Path("independent/release-provenance.json").read_text())
+          compare_independent_provenance(generated,independent)
+          PY
       - name: Bind Windows publisher identity and preserve existing Android feed metadata
         shell: bash
         run: |
