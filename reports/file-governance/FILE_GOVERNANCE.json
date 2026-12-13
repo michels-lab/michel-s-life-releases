@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 24
   },
   "finding_total": 24,
-  "inventory_fingerprint": "17bfcf67ed42c8051a4d66a342ce8c8548ea08049d7459f976a1500001d357e1",
+  "inventory_fingerprint": "5dfb1afd3fa890aeb6ba4c16cec26ab37e394dcd8a11976224fb5a74fafe584f",
   "evidence_fingerprint": "63bfca2260519c145934cb6c92e65dbdd414c4d8895a232b9c3fc70246b3db3b",
   "files": [
     {
@@ -155,7 +155,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "a6338ca8aeca735c455f44ce29c8a4d41d34a6e7"
+      "blob": "b34b857827ac5df861683703511394737fb681f4"
     },
     {
       "path": ".github/workflows/publisher-v3231-preflight.yml",
@@ -239,7 +239,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "f8e0b2b4172e214cb47c9df8472a31af654f5608"
+      "blob": "7f877e563482af5e36225f345bcfba6d20056d4c"
     },
     {
       "path": ".michelslab/release-intents/life-android-v023.txt",
@@ -442,7 +442,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "eb91d1d70eef946e36e969cecf8e66a9709ed8ff"
+      "blob": "3ca69c5955fd6f7aeff0f416da39bcf1cb34c40d"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -617,7 +617,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9803a75df431d9bde58e3fbb1ee475f4c2f00199"
+      "blob": "d7465ea34f2991131fa34ae70ba3ed3a28d36f10"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -638,7 +638,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "606e40db59d8e927645ac4a5a292c02041f3133c"
+      "blob": "a9bc8d4aa241b4987269fd6c02842f22be40024f"
     }
   ],
   "findings": [
