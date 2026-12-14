@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 25
   },
   "finding_total": 25,
-  "inventory_fingerprint": "1993ac10c9eaaecc5a69ab684af7b9482dab5ff4b34971fdd69e68c079a8ee2b",
+  "inventory_fingerprint": "8b4589732017a15d5a634e1fb1e106a141d9f8f44023d9342bdee772708cfd87",
   "evidence_fingerprint": "a7777ceafeef52d4783b46317fd16ef6e1fecd20808760f37bfcfffc3a75619c",
   "files": [
     {
@@ -225,7 +225,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "fc3fa108b8f445d7f6b98bacdbd53118ccd4d6d7"
+      "blob": "39201a72e3b659417996ad785fa8f5aab994a60c"
     },
     {
       "path": ".michelslab/project.yml",
@@ -442,14 +442,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "8c37f5421bc727f4e696fc68d2624a0ec4acc78f"
+      "blob": "ea3c651cbf45e9ef7d7878ebba85791592b25d51"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "3ca69c5955fd6f7aeff0f416da39bcf1cb34c40d"
+      "blob": "01992b6499f0a9e4dbe1aecc4a4ec194bb2720c2"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -463,7 +463,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "f7c02ba38431f113ef7d4e7d7595f970cc434481"
+      "blob": "07b93baaf36782645bfaaf2bbd2f0353acd5c01f"
     },
     {
       "path": "docs/audit/2026-12-09-windows-completion-evidence.md",
@@ -617,14 +617,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "482d24c85eb55aac2272cf2a20b87660a299b185"
+      "blob": "9cb13960f71e108fd516d54b8291b9b85362f349"
     },
     {
       "path": "tools/test_verify_windows_stable_release.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d7465ea34f2991131fa34ae70ba3ed3a28d36f10"
+      "blob": "ccc0bd12b2b570735bd06946107c43971052b8a7"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -638,14 +638,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5bc4c5421114954c978b063e556cb27f9cca52dd"
+      "blob": "75893b7fabece0d846051a6887bb1e4b3357e2d9"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "a9bc8d4aa241b4987269fd6c02842f22be40024f"
+      "blob": "d8aad12d7e931a30f0e73d5ed4ec7284949d975a"
     }
   ],
   "findings": [
