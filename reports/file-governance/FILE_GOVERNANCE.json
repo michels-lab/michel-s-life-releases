@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 25
   },
   "finding_total": 25,
-  "inventory_fingerprint": "8b4589732017a15d5a634e1fb1e106a141d9f8f44023d9342bdee772708cfd87",
+  "inventory_fingerprint": "feca9158c6587d63361ab4a610c96eab3bd56b1213cc97c2007ff1db63a08a44",
   "evidence_fingerprint": "a7777ceafeef52d4783b46317fd16ef6e1fecd20808760f37bfcfffc3a75619c",
   "files": [
     {
@@ -624,7 +624,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "ccc0bd12b2b570735bd06946107c43971052b8a7"
+      "blob": "432ba93a32ddecd01e4d34cfa976614dfda9d6a9"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -645,7 +645,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d8aad12d7e931a30f0e73d5ed4ec7284949d975a"
+      "blob": "9f32729887e089faaf37199f07e16027eeffc1e1"
     }
   ],
   "findings": [
