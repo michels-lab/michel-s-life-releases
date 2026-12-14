@@ -145,6 +145,9 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
         validate_language_redundancy(p.get("native_language_redundancy"))
     if evidence_at_least(version,"3.0.245"):
         validate_convergence_245_checks(p.get("native_chapter_recovery_checks"))
+    if evidence_at_least(version,"3.0.246"):
+        from verify_windows_only_assets import validate_246_provenance
+        validate_246_provenance(p)
     return sha,run,pub
 
 
@@ -247,6 +250,9 @@ def compare_independent_provenance(generated,independent):
     return generated
 
 
+CONVERGENCE_246_ASSET_STEPS=["Pin exact published 3.0.245 artwork baseline",
+                             "Verify Chapter artwork inventory and exact refined brand"]
+
 def source_gates(sha,run,version=WINDOWS_VERSION):
     require(version in UPGRADE_PINS,"unapproved Windows gate version")
     src=api(f"repos/{SOURCE}/actions/runs/{run}")
@@ -300,6 +306,13 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
             require([s.get("name") for s in actual]==CONVERGENCE_245_ASSET_STEPS and
                     all(s.get("status")=="completed" and s.get("conclusion")=="success" for s in actual),
                     "missing or unsuccessful exact 245 Chapter/recovery interior comparison")
+        if version=="3.0.246" and name=="installed-windows / build":
+            steps=matching[0].get("steps")
+            require(isinstance(steps,list),"missing 246 Chapter artwork step inventory")
+            actual=[step for step in steps if isinstance(step,dict) and step.get("name") in CONVERGENCE_246_ASSET_STEPS]
+            require([step.get("name") for step in actual]==CONVERGENCE_246_ASSET_STEPS and
+                    all(step.get("status")=="completed" and step.get("conclusion")=="success" for step in actual),
+                    "missing or unsuccessful exact 246 Chapter artwork regeneration")
         if evidence_at_least(version,"3.0.238") and name=="installed-windows / native-visual":
             steps=matching[0].get("steps")
             require(isinstance(steps,list),"missing Windows PowerShell process tree regression step inventory")

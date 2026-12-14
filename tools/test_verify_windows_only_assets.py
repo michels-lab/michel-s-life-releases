@@ -854,5 +854,58 @@ class Convergence245EvidenceTests(unittest.TestCase):
             with self.subTest(bad=bad),self.assertRaises(ValueError):
                 validate_convergence_245_checks(bad)
 
+class Convergence246EvidenceTests(unittest.TestCase):
+    def test_pin_and_compositor_proof(self):
+        from verify_windows_only_assets import verify_compositor_246
+        self.assertEqual(UPGRADE_PINS["3.0.246"],("3.0.245","v3.0.245","8c0cba973cf3e3ea16dd3ffb7adf874a4971c4f053c9e62ecd0394a1820ace38"))
+        self.assertEqual(PRIOR_EXE_PINS["3.0.246"],"1328e22f0019c4e640e08d8d609cddf917526bb307cbdf0ccab1bae045a7d597")
+        good={k:{"compositorFrameVerified":True} for k in ("startup_metrics","startup_spanish_metrics")}
+        self.assertTrue(verify_compositor_246(good)["native_compositor_handoff_verified"])
+        for k in good:
+            for bad in (None,False,"true",1):
+                with self.assertRaises(ValueError):verify_compositor_246({**good,k:{"compositorFrameVerified":bad}})
+
+    def test_actual_chapter_catalogue_and_receipt(self):
+        import io
+        from PIL import Image,ImageStat
+        from verify_windows_only_assets import (verify_chapter_246,validate_246_provenance,
+            chapter_246_paths,CHAPTER_246_WORLDS,CHAPTER_246_REPAIRED,CHAPTER_246_PHASES,CHAPTER_246_METHOD)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);paths=chapter_246_paths(CHAPTER_246_WORLDS,CHAPTER_246_PHASES)
+            repair=chapter_246_paths(CHAPTER_246_REPAIRED,("night","late"))
+            files={};meta={};rows=[]
+            for path in sorted(paths):
+                tone=55 if path.endswith("/late.jpg") else 85 if path.endswith("/night.jpg") else 120
+                im=Image.new("RGB",(96,64));im.putdata([(tone+x,tone+y,tone) for y in range(64) for x in range(96)])
+                b=io.BytesIO();im.save(b,format="JPEG",quality=94);data=b.getvalue();files[path]=data
+                with Image.open(io.BytesIO(data)) as decoded:
+                    sample=decoded.convert("RGB").resize((64,36),Image.Resampling.BILINEAR).convert("L")
+                    low,high=sample.getextrema();stat=ImageStat.Stat(sample)
+                meta[path]=dict(width=96,height=64,min=low,max=high,range=high-low,
+                    mean=round(stat.mean[0],3),stddev=round(stat.stddev[0],3),sha256=hashlib.sha256(data).hexdigest())
+            for path in sorted(repair):
+                donor=path.rsplit("/",1)[0]+"/afternoon.jpg"
+                rows.append(dict(path=path,source=donor,method=CHAPTER_246_METHOD,old_sha256="0"*64,
+                    source_sha256=meta[donor]["sha256"],new_sha256=meta[path]["sha256"],before={"max":8},
+                    after={k:v for k,v in meta[path].items() if k!="sha256"}))
+            receipt=dict(method=CHAPTER_246_METHOD,historical_originals_recovered=False,count=12,
+                         catalogue_validated=77,catalogue=meta,regenerated=rows)
+            def write_zip(members):
+                with zipfile.ZipFile(root/"AppBundle.zip","w") as z:
+                    for n,b in members.items():z.writestr(n,b)
+            write_zip(files)
+            rp=root/"chapter-night-art-receipt.json"
+            rp.write_text(json.dumps(receipt))
+            proof=verify_chapter_246(root)
+            validate_246_provenance({**proof,"native_compositor_handoff_verified":True})
+            with self.assertRaises(ValueError):validate_246_provenance(proof)
+            for path in (next(iter(repair)),next(iter(paths-repair))):
+                im=Image.new("RGB",(96,64),(2,3,4));b=io.BytesIO();im.save(b,format="JPEG")
+                write_zip({**files,path:b.getvalue()})
+                with self.assertRaisesRegex(ValueError,"near-black"):verify_chapter_246(root)
+            write_zip(files)
+            rp.write_text(json.dumps({**receipt,"regenerated":rows[:-1]}))
+            with self.assertRaisesRegex(ValueError,"inventory"):verify_chapter_246(root)
+
 if __name__=="__main__":
     unittest.main()
