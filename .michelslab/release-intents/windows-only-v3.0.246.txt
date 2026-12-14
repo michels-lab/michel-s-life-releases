@@ -1,0 +1,33 @@
+{
+  "schema": "michelslab.windows-only-stable-destination-intent.v1",
+  "request": "operacion-granada-stable-release",
+  "product": "Michel's Life",
+  "windows_version": "3.0.246",
+  "source_sha": "daff13dc6d5cbe6ad0d1e7e8311b4bf56812cf95",
+  "source_run": 49349999488,
+  "preserve_android_latest": "v3.0.235-android-v0.2.24",
+  "stable_only": true,
+  "owner_platform_decision": "Windows-first, Android suspended; current Granada conditional authority; owner physical review post-publication.",
+  "validated_source_pr": 294,
+  "validated_binary_artifact": 16791216541,
+  "validated_visual_artifact": 16791676901,
+  "validated_upgrade_artifact": 16789587546,
+  "validated_distribution_pr": 65,
+  "validated_distribution_head": "a080ae37103ed725b5a23ce9a698c5fa338f2832",
+  "validated_distribution_merge": "1318c6e012e9288d3acca8da2dc255546878b5b7",
+  "independent_artifact_verifier_run": 49353144353,
+  "independent_provenance_artifact": 16789692892,
+  "independent_provenance_digest": "sha256:1d41a6582e97abb3a47a377233da58db098f647112b50aa127ba3569b65bec67",
+  "exact_main_workflows": {
+    "passed": 17,
+    "total": 17
+  },
+  "installed_jobs": {
+    "passed": 4,
+    "total": 4
+  },
+  "publication": "Destination-owned canonical transaction with independently bound provenance; nine immutable Windows assets, preserve Android latest.",
+  "acceptance_hold_resolution": "Both source and master release_hold=false. Physical owner review after publication; reconstructed artwork clearly labeled, no healthy originals recovered in pinned historical search, no owner art approval claimed.",
+  "physical_acceptance": false,
+  "recovery_gate": "Actual upgrade 3.0.245→3.0.246, compositor-proven startup, 77 decoded Chapter files/12 repaired and exact inventory, board/alarm/language rotation, synthetic backup/profile preservation, uninstall. #295 excluded."
+}
