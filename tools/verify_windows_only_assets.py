@@ -34,7 +34,9 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.244": ("3.0.243","v3.0.243",
                             "63deff19685c5d2d26a6cecc80bd2443a8d0e4867b04422fc409f2f1abf52f17"),
                 "3.0.245": ("3.0.244","v3.0.244",
-                            "6c4cd1e53e116609d9730d253adee2f166f0dee6b016cebf7ac57df496cc7b8c")}
+                            "6c4cd1e53e116609d9730d253adee2f166f0dee6b016cebf7ac57df496cc7b8c"),
+                "3.0.246": ("3.0.245","v3.0.245",
+                            "8c0cba973cf3e3ea16dd3ffb7adf874a4971c4f053c9e62ecd0394a1820ace38")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
                   "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7",
@@ -43,7 +45,8 @@ PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a
                   "3.0.242": "5443682c9c4401dda984feeec6776cd29e2c6faebce76791a3e96d17124ea2e2",
                   "3.0.243": "9ab887c69240147c8a856e22c586101bd4a26e0611aa747a276d6913671113e1",
                   "3.0.244": "082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328",
-                  "3.0.245": "4fd332fdb3a049fa895f38f435da540b5cbf7eab1da816e2b25fc8a2b794ae7d"}
+                  "3.0.245": "4fd332fdb3a049fa895f38f435da540b5cbf7eab1da816e2b25fc8a2b794ae7d",
+                  "3.0.246": "1328e22f0019c4e640e08d8d609cddf917526bb307cbdf0ccab1bae045a7d597"}
 
 RUNTIME_REPAIR_FLAGS = (
     "same_length_corruption","missing_focus_script","exact_index_restored",
@@ -511,6 +514,92 @@ def verify_palette_temporal(visual,manifest):
         require(type(raw.get(key)) is int and raw[key]==m[field],"palette temporal metrics mismatch")
     return m
 
+CHAPTER_246_WORLDS=("dark_kingdom","industrial_forge","samurai_storm","mesoamerican_empire",
+    "brutalist_megastructures","desert_apocalypse","gothic_cathedral","celestial_citadel",
+    "frostveil_bastion","sunken_sanctuary","verdant_monoliths")
+CHAPTER_246_REPAIRED=("mesoamerican_empire","brutalist_megastructures","celestial_citadel",
+    "frostveil_bastion","sunken_sanctuary","verdant_monoliths")
+CHAPTER_246_PHASES=("dawn","morning","noon","afternoon","night","late","preview")
+CHAPTER_246_ROOT="sky/chapter_scene_packs"
+CHAPTER_246_METHOD="same-world-afternoon-night-grade-v1"
+
+def chapter_246_paths(worlds, phases):
+    return {f"{CHAPTER_246_ROOT}/{w}/{p}.jpg" for w in worlds for p in phases}
+
+def verify_chapter_246(windows):
+    """Independently decode actual packaged files and bind exact repair receipt."""
+    import io
+    from PIL import Image
+    receipt_path=windows/"chapter-night-art-receipt.json"
+    require(receipt_path.is_file(),"246 Chapter repair receipt missing")
+    receipt=json.loads(receipt_path.read_text(encoding="utf-8-sig"))
+    expected=chapter_246_paths(CHAPTER_246_WORLDS,CHAPTER_246_PHASES)
+    repaired=chapter_246_paths(CHAPTER_246_REPAIRED,("night","late"))
+    rows=receipt.get("regenerated")
+    catalogue=receipt.get("catalogue")
+    require(receipt.get("method")==CHAPTER_246_METHOD and receipt.get("historical_originals_recovered") is False
+            and receipt.get("count")==12 and receipt.get("catalogue_validated")==77
+            and isinstance(rows,list) and len(rows)==12 and all(isinstance(row,dict) for row in rows)
+            and {row.get("path") for row in rows}==repaired and isinstance(catalogue,dict)
+            and set(catalogue)==expected,"246 Chapter repair inventory or provenance invalid")
+    hashes={}
+    with zipfile.ZipFile(windows/"AppBundle.zip") as z:
+        names=[i.filename.casefold() for i in z.infolist() if not i.is_dir()]
+        require(len(names)==len(set(names)) and expected.issubset(z.namelist()),"246 Chapter bundle inventory invalid")
+        for path in sorted(expected):
+            data=z.read(path); actual=hashlib.sha256(data).hexdigest()
+            with Image.open(io.BytesIO(data)) as im:
+                require(im.format=="JPEG","246 Chapter not JPEG: "+path)
+                im.load()
+                w,h=im.size
+                low,high=im.convert("RGB").resize((64,36),Image.Resampling.BILINEAR).convert("L").getextrema()
+            require(w>=64 and h>=36 and high>18 and high-low>8,"246 Chapter near-black or damaged: "+path)
+            meta=catalogue[path]
+            require(isinstance(meta,dict) and meta.get("sha256")==actual
+                    and (meta.get("width"),meta.get("height"),meta.get("max"),meta.get("range"))==(w,h,high,high-low),
+                    "246 Chapter receipt differs from actual pixels: "+path)
+            hashes[path]=actual
+        for row in rows:
+            path=row["path"];world=path.split("/")[-2]
+            donor=f"{CHAPTER_246_ROOT}/{world}/afternoon.jpg"
+            before=row.get("before",{});after=row.get("after",{})
+            require(row.get("method")==CHAPTER_246_METHOD and row.get("source")==donor
+                    and row.get("source_sha256")==hashes[donor] and row.get("new_sha256")==hashes[path]
+                    and isinstance(row.get("old_sha256"),str) and SHA.fullmatch(row["old_sha256"])
+                    and row["old_sha256"]!=hashes[path] and row["new_sha256"]!=hashes[donor]
+                    and isinstance(before,dict) and isinstance(after,dict)
+                    and type(before.get("max")) is int and before["max"]<=18
+                    and after=={k:v for k,v in catalogue[path].items() if k!="sha256"}
+                    and after["max"]>=50 and after["range"]>=25,
+                    "246 Chapter regeneration source or metrics invalid: "+path)
+    for world in CHAPTER_246_REPAIRED:
+        require(hashes[f"{CHAPTER_246_ROOT}/{world}/night.jpg"]!=hashes[f"{CHAPTER_246_ROOT}/{world}/late.jpg"],
+                "246 Chapter night/late duplicate: "+world)
+    return {"chapter_art_receipt_sha256":digest(receipt_path),"chapter_art_catalogue_count":77,
+            "chapter_art_repaired_count":12,"chapter_art_method":CHAPTER_246_METHOD,
+            "chapter_art_repaired_hashes":{p:hashes[p] for p in sorted(repaired)}}
+
+def verify_compositor_246(manifest):
+    for key in ("startup_metrics","startup_spanish_metrics"):
+        metrics=manifest.get(key,{})
+        require(isinstance(metrics,dict) and metrics.get("compositorFrameVerified") is True,
+                "246 verified native compositor handoff missing: "+key)
+    return {"native_compositor_handoff_verified":True}
+
+def validate_246_provenance(p):
+    repaired=chapter_246_paths(CHAPTER_246_REPAIRED,("night","late"))
+    hashes=p.get("chapter_art_repaired_hashes")
+    require(p.get("native_compositor_handoff_verified") is True
+            and p.get("chapter_art_catalogue_count")==77 and p.get("chapter_art_repaired_count")==12
+            and p.get("chapter_art_method")==CHAPTER_246_METHOD
+            and isinstance(p.get("chapter_art_receipt_sha256"),str) and SHA.fullmatch(p["chapter_art_receipt_sha256"])
+            and isinstance(hashes,dict) and set(hashes)==repaired
+            and all(isinstance(h,str) and SHA.fullmatch(h) for h in hashes.values()),
+            "246 artwork/compositor provenance missing")
+    for world in CHAPTER_246_REPAIRED:
+        require(hashes[f"{CHAPTER_246_ROOT}/{world}/night.jpg"]!=hashes[f"{CHAPTER_246_ROOT}/{world}/late.jpg"],
+                "246 duplicate night/late provenance")
+
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
     require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
     prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
@@ -622,6 +711,9 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
             "native CSS viewport separation too small")
     verify_about_identity(manifest, by_view)
     extra={}
+    if evidence_at_least(version,"3.0.246"):
+        extra.update(verify_chapter_246(windows))
+        extra.update(verify_compositor_246(manifest))
     if evidence_at_least(version,"3.0.238"):
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         if evidence_at_least(version,"3.0.239"):
