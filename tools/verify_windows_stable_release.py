@@ -334,6 +334,29 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
                     and j.get("conclusion")=="success" for j in checks),"missing exact shared/Windows gate: "+name)
 
 
+def verify_public_chapter_246(bundle, provenance):
+    """Bind independently recorded member hashes to the actual downloaded ZIP."""
+    import zipfile
+    from verify_windows_only_assets import (validate_246_provenance, chapter_246_paths,
+        CHAPTER_246_WORLDS, CHAPTER_246_PHASES)
+    validate_246_provenance(provenance)
+    expected=chapter_246_paths(CHAPTER_246_WORLDS,CHAPTER_246_PHASES)
+    repaired=provenance["chapter_art_repaired_hashes"]
+    with zipfile.ZipFile(bundle) as z:
+        members=[info.filename for info in z.infolist() if not info.is_dir()]
+        require(len(members)==len({n.casefold() for n in members}),
+                "public 246 Chapter archive contains duplicate member names")
+        require(expected.issubset(members),"public 246 Chapter catalogue incomplete")
+        for name in sorted(expected):
+            data=z.read(name)
+            require(len(data)>=4 and data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9"),
+                    "public 246 Chapter JPEG invalid: "+name)
+            if name in repaired:
+                import hashlib
+                require(hashlib.sha256(data).hexdigest()==repaired[name],
+                        "public 246 Chapter member differs from independent receipt: "+name)
+
+
 def verify(directory,publisher_run=None):
     android_feed(api(f"repos/{REPO}/releases/latest"))
     releases=catalog()
@@ -354,6 +377,8 @@ def verify(directory,publisher_run=None):
     require(files[names[1]]==files[names[2]],"legacy alias differs from portable")
     p=json.loads((directory/"release-provenance.json").read_text())
     sha,run,pub=validate_provenance(p,files,publisher_run,version)
+    if evidence_at_least(version,"3.0.246"):
+        verify_public_chapter_246(directory/"AppBundle.zip",p)
     source_gates(sha,run,version)
     publish=api(f"repos/{REPO}/actions/runs/{pub}")
     require(publish.get("name")=="Publish verified Windows-only Michel's Life (destination-owned)"

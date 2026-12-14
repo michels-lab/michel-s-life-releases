@@ -31,6 +31,45 @@ def android():
     return r
 
 
+class PublicChapterByteBinding(unittest.TestCase):
+    def test_actual_downloaded_members_bound_to_receipt(self):
+        import hashlib
+        import tempfile
+        import zipfile
+        from verify_windows_only_assets import (chapter_246_paths,CHAPTER_246_WORLDS,
+            CHAPTER_246_REPAIRED,CHAPTER_246_PHASES,CHAPTER_246_METHOD)
+        expected=chapter_246_paths(CHAPTER_246_WORLDS,CHAPTER_246_PHASES)
+        repaired=chapter_246_paths(CHAPTER_246_REPAIRED,("night","late"))
+        # Synthetic member bytes: the public gate checks exact digests and
+        # JPEG boundaries; independent artifact preflight decodes real pixels.
+        members={n:b"\xff\xd8"+n.encode()+b"\xff\xd9" for n in expected}
+        p=dict(native_compositor_handoff_verified=True,chapter_art_catalogue_count=77,
+            chapter_art_repaired_count=12,chapter_art_method=CHAPTER_246_METHOD,
+            chapter_art_receipt_sha256="a"*64,
+            chapter_art_repaired_hashes={n:hashlib.sha256(members[n]).hexdigest() for n in repaired})
+        target=sorted(repaired)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle=Path(tmp)/"AppBundle.zip"
+            def write(files,duplicate=False):
+                with zipfile.ZipFile(bundle,"w") as z:
+                    for n,data in files.items():z.writestr(n,data)
+                    if duplicate:z.writestr(target.upper(),members[target])
+            write(members)
+            v.verify_public_chapter_246(bundle,p)
+            write({**members,target:b"\xff\xd8changed\xff\xd9"})
+            with self.assertRaisesRegex(ValueError,"differs from independent receipt"):
+                v.verify_public_chapter_246(bundle,p)
+            write({n:b for n,b in members.items() if n!=target})
+            with self.assertRaisesRegex(ValueError,"catalogue incomplete"):
+                v.verify_public_chapter_246(bundle,p)
+            write({**members,target:b"not a JPEG"})
+            with self.assertRaisesRegex(ValueError,"JPEG invalid"):
+                v.verify_public_chapter_246(bundle,p)
+            write(members,duplicate=True)
+            with self.assertRaisesRegex(ValueError,"duplicate member"):
+                v.verify_public_chapter_246(bundle,p)
+
+
 class SplitChannels(unittest.TestCase):
     def test_public_and_source_gate_import_without_site_packages(self):
         # Reproduce the destination runner's early source gate environment.
