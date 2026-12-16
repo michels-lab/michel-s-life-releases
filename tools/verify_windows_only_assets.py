@@ -36,7 +36,9 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.245": ("3.0.244","v3.0.244",
                             "6c4cd1e53e116609d9730d253adee2f166f0dee6b016cebf7ac57df496cc7b8c"),
                 "3.0.246": ("3.0.245","v3.0.245",
-                            "8c0cba973cf3e3ea16dd3ffb7adf874a4971c4f053c9e62ecd0394a1820ace38")}
+                            "8c0cba973cf3e3ea16dd3ffb7adf874a4971c4f053c9e62ecd0394a1820ace38"),
+                "3.0.247": ("3.0.246","v3.0.246",
+                            "bb38f0ebc35a07d4b49ad02118f4f33fba813e30e1cc948c9be553b364dfc7ab")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
                   "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7",
@@ -46,7 +48,8 @@ PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a
                   "3.0.243": "9ab887c69240147c8a856e22c586101bd4a26e0611aa747a276d6913671113e1",
                   "3.0.244": "082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328",
                   "3.0.245": "4fd332fdb3a049fa895f38f435da540b5cbf7eab1da816e2b25fc8a2b794ae7d",
-                  "3.0.246": "1328e22f0019c4e640e08d8d609cddf917526bb307cbdf0ccab1bae045a7d597"}
+                  "3.0.246": "1328e22f0019c4e640e08d8d609cddf917526bb307cbdf0ccab1bae045a7d597",
+                  "3.0.247": "3820b35b7dcd9351f99e762d1b8683d0a93d9dba33101b334de1a19e309b8d12"}
 
 RUNTIME_REPAIR_FLAGS = (
     "same_length_corruption","missing_focus_script","exact_index_restored",
@@ -600,7 +603,55 @@ def validate_246_provenance(p):
         require(hashes[f"{CHAPTER_246_ROOT}/{world}/night.jpg"]!=hashes[f"{CHAPTER_246_ROOT}/{world}/late.jpg"],
                 "246 duplicate night/late provenance")
 
-def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag):
+PREVIOUS_246_BUNDLE_SHA="78a817b4281211766a00382023e87becb350882d43873b43f1219503840a346c"
+
+def archive_inventory(z):
+    names=[i.filename for i in z.infolist() if not i.is_dir()]
+    require(len(names)==len({n.casefold() for n in names}),"247 duplicate archive members")
+    return set(names)
+
+def verify_language_successor(previous,bundle):
+    """247 must inherit exact 246 assets, not claim a second artwork repair."""
+    require(previous is not None and previous.is_file()
+            and digest(previous)==PREVIOUS_246_BUNDLE_SHA,"247 pinned predecessor bundle mismatch")
+    expected=chapter_246_paths(CHAPTER_246_WORLDS,CHAPTER_246_PHASES)
+    with zipfile.ZipFile(previous) as old, zipfile.ZipFile(bundle) as new:
+        a,b=archive_inventory(old),archive_inventory(new)
+        require(a==b and (expected|{"index.html","i18n.js"}).issubset(a),"247 changed or incomplete asset inventory")
+        old_index=old.read("index.html").decode("utf-8").replace("\r\n","\n")
+        index=new.read("index.html").decode("utf-8").replace("\r\n","\n")
+        require("3.0.246" in old_index and "3.0.247" in index
+                and old_index.replace("3.0.246","3.0.247")==index,
+                "247 index differs beyond version metadata")
+        require(new.read("i18n.js") and new.read("i18n.js")!=old.read("i18n.js"),
+                "247 language module unchanged or empty")
+        hashes={}
+        for name in sorted(a-{"index.html","i18n.js"}):
+            data=new.read(name)
+            require(data==old.read(name),"247 unrelated resource changed: "+name)
+            if name in expected:
+                require(len(data)>=4 and data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9"),
+                        "247 inherited Chapter JPEG invalid: "+name)
+                hashes[name]=hashlib.sha256(data).hexdigest()
+    return {"chapter_art_inherited_from":"v3.0.246","chapter_art_baseline_sha256":PREVIOUS_246_BUNDLE_SHA,
+            "chapter_art_catalogue_count":77,"chapter_art_preserved_count":77,
+            "chapter_art_regenerated_count":0,"chapter_art_inherited_hashes":hashes}
+
+def validate_247_provenance(p):
+    expected=chapter_246_paths(CHAPTER_246_WORLDS,CHAPTER_246_PHASES)
+    hashes=p.get("chapter_art_inherited_hashes")
+    require(p.get("native_compositor_handoff_verified") is True
+            and p.get("chapter_art_inherited_from")=="v3.0.246"
+            and p.get("chapter_art_baseline_sha256")==PREVIOUS_246_BUNDLE_SHA
+            and p.get("chapter_art_catalogue_count")==77 and p.get("chapter_art_preserved_count")==77
+            and type(p.get("chapter_art_regenerated_count")) is int and p["chapter_art_regenerated_count"]==0
+            and isinstance(hashes,dict) and set(hashes)==expected
+            and all(isinstance(h,str) and SHA.fullmatch(h) for h in hashes.values())
+            and "chapter_art_repaired_count" not in p and "chapter_art_receipt_sha256" not in p,
+            "247 inherited artwork/compositor provenance missing or contradictory")
+    return hashes
+
+def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag, previous_bundle=None):
     require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
     prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
     require(re.fullmatch(r"[0-9a-f]{40}", source_sha), "invalid source SHA")
@@ -711,9 +762,13 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
             "native CSS viewport separation too small")
     verify_about_identity(manifest, by_view)
     extra={}
-    if evidence_at_least(version,"3.0.246"):
+    if version=="3.0.246":
         extra.update(verify_chapter_246(windows))
         extra.update(verify_compositor_246(manifest))
+    elif version=="3.0.247":
+        extra.update(verify_language_successor(previous_bundle,windows/"AppBundle.zip"))
+        extra.update(verify_compositor_246(manifest))
+        validate_247_provenance(extra)
     if evidence_at_least(version,"3.0.238"):
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         if evidence_at_least(version,"3.0.239"):
@@ -819,6 +874,7 @@ if __name__ == "__main__":
     parser.add_argument("--sha", required=True)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--android-tag", required=True)
+    parser.add_argument("--previous-bundle", type=Path)
     args = parser.parse_args()
-    verify(args.windows, args.visual, args.upgrade, args.dist, args.version, args.sha, args.run, args.android_tag)
+    verify(args.windows, args.visual, args.upgrade, args.dist, args.version, args.sha, args.run, args.android_tag, args.previous_bundle)
     print("PASS: exact Windows package and actual native visual manifest verified")
