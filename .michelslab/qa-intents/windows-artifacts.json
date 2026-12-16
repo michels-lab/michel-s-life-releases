@@ -1,20 +1,20 @@
 {
-  "version": "3.0.246",
-  "source_sha": "daff13dc6d5cbe6ad0d1e7e8311b4bf56812cf95",
-  "source_run": 49349999488,
+  "version": "3.0.247",
+  "source_sha": "7bb9611c39abbd6125c93ade8335d6f78ad3e62c",
+  "source_run": 49862872976,
   "artifacts": {
-    "MichelsLife-Windows-v3.0.246": {
-      "id": 16791216541,
-      "digest": "sha256:d143a9aac0838886dd898a7f92884726a34bff2a054733a5dce88dedacf7490b"
-    },
     "windows-installed-native-visual": {
-      "id": 16791676901,
-      "digest": "sha256:3ab998c3437c5a7c51c22a4ff33c6388b569b0a0e08ce5d38449fc3f70298def"
+      "id": 17031400493,
+      "digest": "sha256:ab47e6f5e2e00035140c9ecb7a982f272ccb959b64b89dd7183aee76a9515813"
     },
     "windows-installed-upgrade-proof": {
-      "id": 16789587546,
-      "digest": "sha256:a214d2acc06a2e4020d1e8b5908fe91e5d8b3f788615409478674ab9e873bd5d"
+      "id": 17030533988,
+      "digest": "sha256:ccdae42866620186a0ec8049de87dc3ab370f6ec6f8d88976faccc127f6ca91a"
+    },
+    "MichelsLife-Windows-v3.0.247": {
+      "id": 17030359597,
+      "digest": "sha256:c5537105ae8d7e167530a42a7f54782a40df0c0c1a18946ae08196e469459333"
     }
   },
-  "purpose": "Final exact main 3.0.246, all 17 source workflows and 4 installed jobs PASS. Verify independent actual artifact bytes, 77 Chapter JPEGs and repair receipt, compositor handoff, startup and actual upgrade; no publication."
+  "purpose": "Final exact main 3.0.247; 17/17 workflows and 4/4 installed jobs successful. Independent byte verification, language recovery, unchanged 246 packaged resources and installed upgrade; no publication."
 }
