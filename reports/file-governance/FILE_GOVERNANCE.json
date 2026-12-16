@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 26
   },
   "finding_total": 26,
-  "inventory_fingerprint": "9567fba992f6795fdb9e9f268088b9b73b590385ad043436609f097f874422ff",
+  "inventory_fingerprint": "a4b76f229a54271396b13f84612fb4944a849d65d1e41ae722209eba29ac7c75",
   "evidence_fingerprint": "5cc74413f6d705e10eb043dafdd6fe075d60e0f74bbd19cf1ca33d56f147ef57",
   "files": [
     {
@@ -155,7 +155,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "b34b857827ac5df861683703511394737fb681f4"
+      "blob": "91057b68255c887e53bde88d9ef82651ce57cfee"
     },
     {
       "path": ".github/workflows/publisher-v3231-preflight.yml",
@@ -190,7 +190,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "3272c13c643d2493ead1231520ac70f9d7155239"
+      "blob": "b08215996bd87da6b86a60e7db95db73109f0295"
     },
     {
       "path": ".github/workflows/windows-only-publisher-preflight.yml",
@@ -631,7 +631,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "432ba93a32ddecd01e4d34cfa976614dfda9d6a9"
+      "blob": "44d437856793fe32ba4b01fabec8d2ead25b8db6"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -645,14 +645,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "75893b7fabece0d846051a6887bb1e4b3357e2d9"
+      "blob": "c335a2c39d5029857883142af7627281a6bcc7fe"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9f32729887e089faaf37199f07e16027eeffc1e1"
+      "blob": "c8bd4a7c11f5bcab1f0a0e3bd61f4fb02d2db13b"
     }
   ],
   "findings": [
