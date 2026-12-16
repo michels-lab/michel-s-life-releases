@@ -110,7 +110,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/verify_windows_only_assets.py --windows windows --visual visual --upgrade upgrade --dist dist --version "$VERSION" --sha "$SOURCE_SHA" --run "$SOURCE_RUN" --android-tag "$ANDROID_TAG"
+          prior=()
+          if [ "$VERSION" = "3.0.247" ]; then
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 300 'https://github.com/michels-lab/michel-s-life-releases/releases/download/v3.0.246/AppBundle.zip' -o previous-246.zip
+            prior=(--previous-bundle previous-246.zip)
+          fi
+          python3 tools/verify_windows_only_assets.py --windows windows --visual visual --upgrade upgrade --dist dist --version "$VERSION" --sha "$SOURCE_SHA" --run "$SOURCE_RUN" --android-tag "$ANDROID_TAG" "${prior[@]}"
           curl --fail --silent --show-error --location "https://raw.githubusercontent.com/$SOURCE/$SOURCE_SHA/docs/releases/v$VERSION.md" -o notes.md
           test -s notes.md
       - name: Require identical independently verified provenance before publishing
