@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 26
   },
   "finding_total": 26,
-  "inventory_fingerprint": "a4b76f229a54271396b13f84612fb4944a849d65d1e41ae722209eba29ac7c75",
+  "inventory_fingerprint": "e6fa9ee261d1eb2dfb83ae0c167cff1ca76cd352025be9b945d57de363eae238",
   "evidence_fingerprint": "5cc74413f6d705e10eb043dafdd6fe075d60e0f74bbd19cf1ca33d56f147ef57",
   "files": [
     {
@@ -239,7 +239,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "cd09924f0475d5a5a80db13a68c0aa1b6211e0d4"
+      "blob": "a24fe5bee9e3a7effc3610a46c05d37a92d4136c"
     },
     {
       "path": ".michelslab/release-intents/life-android-v023.txt",
