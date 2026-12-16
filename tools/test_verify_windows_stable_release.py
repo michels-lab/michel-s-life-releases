@@ -70,6 +70,50 @@ class PublicChapterByteBinding(unittest.TestCase):
                 v.verify_public_chapter_246(bundle,p)
 
 
+class PublicChapterSuccessor(unittest.TestCase):
+    def test_247_preserves_full_pinned_246_inventory_and_public_hashes(self):
+        import tempfile,zipfile,hashlib
+        import verify_windows_only_assets as a
+        expected=a.chapter_246_paths(a.CHAPTER_246_WORLDS,a.CHAPTER_246_PHASES)
+        files={n:b"\xff\xd8"+n.encode()+b"\xff\xd9" for n in expected}
+        files.update({"index.html":b"build 3.0.246","i18n.js":b"old language","focus-immersive.js":b"approved focus"})
+        target=sorted(expected)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            previous=Path(tmp)/"previous.zip";current=Path(tmp)/"current.zip"
+            def write(path,rows,duplicate=False):
+                with zipfile.ZipFile(path,"w") as z:
+                    for n,data in rows.items():z.writestr(n,data)
+                    if duplicate:z.writestr(target.upper(),rows[target])
+            write(previous,files)
+            updated={**files,"index.html":b"build 3.0.247","i18n.js":b"new language"}
+            write(current,updated)
+            with self.assertRaisesRegex(ValueError,"pinned predecessor"):
+                a.verify_language_successor(previous,current)
+            with patch.object(a,"PREVIOUS_246_BUNDLE_SHA",a.digest(previous)):
+                receipt=a.verify_language_successor(previous,current)
+                receipt["native_compositor_handoff_verified"]=True
+                self.assertEqual(len(receipt["chapter_art_inherited_hashes"]),77)
+                self.assertEqual(receipt["chapter_art_regenerated_count"],0)
+                v.verify_public_chapter_247(current,receipt)
+                for changed in ({target:b"\xff\xd8changed\xff\xd9"},{"focus-immersive.js":b"changed"},
+                                {"index.html":b"redesign 3.0.247"},{"i18n.js":b"old language"},{"extra":b"unexpected"}):
+                    write(current,{**updated,**changed})
+                    with self.assertRaises(ValueError):a.verify_language_successor(previous,current)
+                write(current,{n:b for n,b in updated.items() if n!=target})
+                with self.assertRaises(ValueError):a.verify_language_successor(previous,current)
+                write(current,updated,duplicate=True)
+                with self.assertRaises(ValueError):a.verify_language_successor(previous,current)
+                write(current,{**updated,target:b"\xff\xd8changed\xff\xd9"})
+                with self.assertRaisesRegex(ValueError,"differs from independent inherited receipt"):
+                    v.verify_public_chapter_247(current,receipt)
+                write(current,updated)
+                with self.assertRaises(ValueError):
+                    v.verify_public_chapter_247(current,{**receipt,"chapter_art_repaired_count":12})
+                with self.assertRaises(ValueError):
+                    v.verify_public_chapter_247(current,{**receipt,"chapter_art_regenerated_count":12})
+                with self.assertRaises(ValueError):
+                    v.verify_public_chapter_247(current,{**receipt,"chapter_art_baseline_sha256":"0"*64})
+
 class SplitChannels(unittest.TestCase):
     def test_public_and_source_gate_import_without_site_packages(self):
         # Reproduce the destination runner's early source gate environment.
@@ -282,6 +326,8 @@ class SplitChannels(unittest.TestCase):
         self.check_exact_source_gates("3.0.245")
     def test_246_requires_exact_artwork_regeneration_steps(self):
         self.check_exact_source_gates("3.0.246")
+    def test_247_requires_exact_language_only_interior_steps(self):
+        self.check_exact_source_gates("3.0.247")
     def test_239_requires_exact_successful_process_tree_step(self):
         self.check_exact_source_gates("3.0.239")
     def check_exact_source_gates(self,version):
@@ -290,7 +336,7 @@ class SplitChannels(unittest.TestCase):
         checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.GATES]}
         checks["workflow_runs"] += [dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.WINDOWS_238_GATES]
         phases=[dict(name=n,status="completed",conclusion="success") for n in v.UPGRADE_STEPS]
-        approved=[dict(name=n,status="completed",conclusion="success") for n in (v.CONVERGENCE_246_ASSET_STEPS if version=="3.0.246" else v.CONVERGENCE_245_ASSET_STEPS if version=="3.0.245" else v.NATIVE_ONLY_ASSET_STEPS if version=="3.0.244" else v.APPROVED_INTERIOR_STEPS)]
+        approved=[dict(name=n,status="completed",conclusion="success") for n in (v.LANGUAGE_247_ASSET_STEPS if version=="3.0.247" else v.CONVERGENCE_246_ASSET_STEPS if version=="3.0.246" else v.CONVERGENCE_245_ASSET_STEPS if version=="3.0.245" else v.NATIVE_ONLY_ASSET_STEPS if version=="3.0.244" else v.APPROVED_INTERIOR_STEPS)]
         def jobs(steps,upgrade_steps=phases,approved_steps=approved):
             return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else approved_steps if n=="installed-windows / build" else []) for n in v.JOBS]}
         if version=="3.0.240":
@@ -317,6 +363,12 @@ class SplitChannels(unittest.TestCase):
                         [approved[0],dict(approved[1],conclusion="skipped")],
                         [approved[0],dict(approved[1],conclusion="failure")]):
                 with self.subTest(artwork_steps=bad),patch.object(v,"api",side_effect=[src,jobs([],approved_steps=bad)]),self.assertRaisesRegex(ValueError,"246 Chapter"):
+                    v.source_gates(sha,12,version)
+        if version=="3.0.247":
+            for bad in (None,[],approved[:1],approved[::-1],approved+[approved[0]],
+                        [approved[0],dict(approved[1],conclusion="skipped")],
+                        [approved[0],dict(approved[1],conclusion="failure")]):
+                with self.subTest(language_steps=bad),patch.object(v,"api",side_effect=[src,jobs([],approved_steps=bad)]),self.assertRaisesRegex(ValueError,"247 language"):
                     v.source_gates(sha,12,version)
         step=dict(name=v.PROCESS_TREE_STEP,status="completed",conclusion="success")
         with patch.object(v,"api",side_effect=[src,jobs([step]),checks]):
