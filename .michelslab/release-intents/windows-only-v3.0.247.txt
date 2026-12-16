@@ -1,0 +1,33 @@
+{
+  "schema": "michelslab.windows-only-stable-destination-intent.v1",
+  "request": "operacion-granada-stable-release",
+  "product": "Michel's Life",
+  "windows_version": "3.0.247",
+  "source_sha": "7bb9611c39abbd6125c93ade8335d6f78ad3e62c",
+  "source_run": 49862872976,
+  "preserve_android_latest": "v3.0.235-android-v0.2.24",
+  "stable_only": true,
+  "owner_platform_decision": "Windows-first per current Granada; Android unchanged; owner physical review post-publication.",
+  "validated_source_pr": 295,
+  "validated_binary_artifact": 17030359597,
+  "validated_visual_artifact": 17031400493,
+  "validated_upgrade_artifact": 17030533988,
+  "validated_distribution_pr": 67,
+  "validated_distribution_head": "f62a9149ad38bb7fcdcbc1e3b7527abf1c76e001",
+  "validated_distribution_merge": "08338ee8d2fd5fdb311d7529e15b15fa8edebe5e",
+  "independent_artifact_verifier_run": 49907710407,
+  "independent_provenance_artifact": 17050196440,
+  "independent_provenance_digest": "sha256:4328e9052b0fa7b7db578a1ae936fc9c3dc1c0ecca3d9695b545c64b4392d5bc",
+  "exact_main_workflows": {
+    "passed": 17,
+    "total": 17
+  },
+  "installed_jobs": {
+    "passed": 4,
+    "total": 4
+  },
+  "publication": "Destination-owned canonical transaction with independently bound provenance; nine immutable Windows assets, preserve Android latest.",
+  "acceptance_hold_resolution": "Source and master release_hold=false; owner physical review post-publication pursuant to 2026-12-12 mandate; no owner acceptance inferred.",
+  "physical_acceptance": false,
+  "recovery_gate": "Actual upgrade 3.0.246 to 3.0.247, language recovery, byte-verified inherited packaged resources, native visual and installed upgrade pass. #297 excluded."
+}
