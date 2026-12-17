@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 95,
-  "classified_files_total": 90,
+  "tracked_files_total": 96,
+  "classified_files_total": 91,
   "docs_content_inspected": 8,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,15 +14,15 @@
     "index": 1,
     "source": 8,
     "test": 13,
-    "unknown": 26,
+    "unknown": 27,
     "workflow": 25
   },
   "finding_counts": {
-    "UNKNOWN_PURPOSE": 26
+    "UNKNOWN_PURPOSE": 27
   },
-  "finding_total": 26,
-  "inventory_fingerprint": "e6fa9ee261d1eb2dfb83ae0c167cff1ca76cd352025be9b945d57de363eae238",
-  "evidence_fingerprint": "5cc74413f6d705e10eb043dafdd6fe075d60e0f74bbd19cf1ca33d56f147ef57",
+  "finding_total": 27,
+  "inventory_fingerprint": "3a4bb2a52d8aba66b3d76f97c12831ade47efeee66f879f0e08d8ffae8f0df75",
+  "evidence_fingerprint": "10198922a685b21e8c79d0c49eb56dfc2951062679b54939ec58189956745cc4",
   "files": [
     {
       "path": ".github/workflows/file-governance-audit.yml",
@@ -424,6 +424,13 @@
       "blob": "b1b599d4f7e05ba77ed3b0fca9c35292c5f678d3"
     },
     {
+      "path": ".michelslab/release-intents/windows-only-v3.0.247.txt",
+      "role": "unknown",
+      "purpose": "function unknown: owner classification required",
+      "certainty": "unknown",
+      "blob": "97edb82da016d1b855bc2a46a06b5ff634813ef5"
+    },
+    {
       "path": "AGENTS.md",
       "role": "agent",
       "purpose": "assistant role/instructions",
@@ -533,7 +540,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5b739994ee960a0778ebead88ff79137bc317a4f"
+      "blob": "8b7b5fe82b36a49051434500afe08bf5bedc6db4"
     },
     {
       "path": "tools/repository_file_auditor.py",
@@ -575,7 +582,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "1d3359f6581813076d6dd2869a8baf6d6e9e3424"
+      "blob": "3499bda1c9522e846dd2bce9e4b4812768f8b516"
     },
     {
       "path": "tools/test_publisher_v3230.py",
@@ -886,6 +893,15 @@
       "code": "UNKNOWN_PURPOSE",
       "severity": "review",
       "path": ".michelslab/release-intents/windows-only-v3.0.246.txt",
+      "observation": "No reliable purpose category from path",
+      "recommendation": "Declare role after reviewing usage",
+      "state": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "7688edc1d7e701b3",
+      "code": "UNKNOWN_PURPOSE",
+      "severity": "review",
+      "path": ".michelslab/release-intents/windows-only-v3.0.247.txt",
       "observation": "No reliable purpose category from path",
       "recommendation": "Declare role after reviewing usage",
       "state": "REVIEW_REQUIRED"
