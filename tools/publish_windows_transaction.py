@@ -176,9 +176,28 @@ class GitHub:
         # A newly created draft can be absent from the tag listing even though
         # its ID and assets are authoritative. Download by immutable asset ID.
         for asset in row["assets"]:
-            with (target/asset["name"]).open("xb") as stream:
-                subprocess.run(["gh","api",f"repos/{REPO}/releases/assets/{asset['id']}",
-                                "-H","Accept: application/octet-stream"],check=True,stdout=stream)
+            final=target/asset["name"]
+            # Reads are idempotent. A transport interruption must not make
+            # partially downloaded bytes look verified, nor require repeating
+            # the entire already-uploaded transaction. Retry only the failed
+            # read, with a fresh private stage and bounded attempts/time.
+            for attempt in range(3):
+                with tempfile.TemporaryDirectory(prefix=".readback-",dir=target) as tmp:
+                    staged=Path(tmp)/asset["name"]
+                    try:
+                        with staged.open("xb") as stream:
+                            subprocess.run(["gh","api",f"repos/{REPO}/releases/assets/{asset['id']}",
+                                            "-H","Accept: application/octet-stream"],check=True,stdout=stream,timeout=240)
+                    except (subprocess.CalledProcessError,subprocess.TimeoutExpired):
+                        if attempt==2:raise
+                    else:
+                        # Successful transport is not byte verification. A
+                        # digest/length mismatch is not a retryable failure.
+                        require(staged.stat().st_size==asset["size"] and "sha256:"+sha(staged)==asset["digest"],
+                                "downloaded release bytes differ from immutable asset")
+                        os.link(staged,final)  # create-only, never replace
+                        break
+                time.sleep(2**(attempt+1))
     def publish(self, release_id, tag):
         payload={"draft":False,"make_latest":"false","tag_name":tag,"target_commitish":"main"}
         subprocess.run(["gh","api","--method","PATCH",f"repos/{REPO}/releases/{release_id}","--input","-"],

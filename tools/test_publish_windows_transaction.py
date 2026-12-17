@@ -256,6 +256,53 @@ class Transactions(unittest.TestCase):
             conn.close.assert_called_once()
             response.status=302
             with self.assertRaisesRegex(ValueError,"HTTP 201"):p.GitHub().upload(11,TAG,file)
+    def test_readback_retries_only_failed_asset_from_fresh_stage(self):
+        file=self.dir/"AppBundle.zip"
+        row={"assets":[dict(id=101,name=file.name,size=file.stat().st_size,digest="sha256:"+p.sha(file))]}
+        target=self.dir/"readback"
+        target.mkdir()
+        seen=[]
+        def transport(cmd,**kwargs):
+            seen.append(cmd)
+            self.assertEqual(kwargs["timeout"],240)
+            self.assertEqual(kwargs["stdout"].tell(),0)
+            if len(seen)==1:
+                kwargs["stdout"].write(b"partial")
+                raise p.subprocess.CalledProcessError(1,cmd)
+            kwargs["stdout"].write(file.read_bytes())
+        with patch.object(p.subprocess,"run",side_effect=transport),patch.object(p.time,"sleep") as wait:
+            p.GitHub().download(row,target)
+            wait.assert_called_once_with(2)
+        self.assertEqual(len(seen),2)
+        self.assertEqual(seen[0],seen[1])
+        self.assertEqual(list(target.iterdir()),[target/file.name])
+        self.assertEqual((target/file.name).read_bytes(),file.read_bytes())
+    def test_readback_exhaustion_retains_no_partial_final(self):
+        file=self.dir/"AppBundle.zip"
+        target=self.dir/"readback"
+        target.mkdir()
+        row={"assets":[dict(id=101,name=file.name,size=file.stat().st_size,digest="sha256:"+p.sha(file))]}
+        def interrupt(cmd,**kwargs):
+            kwargs["stdout"].write(b"partial")
+            raise p.subprocess.TimeoutExpired(cmd,240)
+        with patch.object(p.subprocess,"run",side_effect=interrupt) as run,patch.object(p.time,"sleep"):
+            with self.assertRaises(p.subprocess.TimeoutExpired):
+                p.GitHub().download(row,target)
+            self.assertEqual(run.call_count,3)
+        self.assertEqual(list(target.iterdir()),[])
+    def test_readback_wrong_bytes_fail_closed_without_retry(self):
+        file=self.dir/"AppBundle.zip"
+        target=self.dir/"readback"
+        target.mkdir()
+        row={"assets":[dict(id=101,name=file.name,size=file.stat().st_size,digest="sha256:"+p.sha(file))]}
+        def corrupt(cmd,**kwargs):
+            kwargs["stdout"].write(b"x"*file.stat().st_size)
+        with patch.object(p.subprocess,"run",side_effect=corrupt) as run,patch.object(p.time,"sleep") as wait:
+            with self.assertRaisesRegex(ValueError,"downloaded release bytes"):
+                p.GitHub().download(row,target)
+            run.assert_called_once()
+            wait.assert_not_called()
+        self.assertEqual(list(target.iterdir()),[])
     def test_new_workflow_uses_transaction(self):
         root=Path(__file__).resolve().parents[1]
         wf=(root/".github/workflows/publish-life-windows-only-destination.yml").read_text()
