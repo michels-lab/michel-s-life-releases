@@ -151,6 +151,9 @@ def validate_provenance(p,files,publisher_run,version=WINDOWS_VERSION):
     elif version=="3.0.247":
         from verify_windows_only_assets import validate_247_provenance
         validate_247_provenance(p)
+    elif version=="3.0.248":
+        from verify_windows_only_assets import validate_248_provenance
+        validate_248_provenance(p)
     return sha,run,pub
 
 
@@ -259,6 +262,9 @@ CONVERGENCE_246_ASSET_STEPS=["Pin exact published 3.0.245 artwork baseline",
 LANGUAGE_247_ASSET_STEPS=["Pin exact published 3.0.246 artwork baseline",
                           "Verify language repair preserves all other packaged resources"]
 
+NATIVE_248_ASSET_STEPS=["Pin exact published 3.0.247 artwork baseline",
+                        "Verify Windows 3.0.248 preserves every approved frontend resource"]
+
 def source_gates(sha,run,version=WINDOWS_VERSION):
     require(version in UPGRADE_PINS,"unapproved Windows gate version")
     src=api(f"repos/{SOURCE}/actions/runs/{run}")
@@ -326,6 +332,13 @@ def source_gates(sha,run,version=WINDOWS_VERSION):
             require([step.get("name") for step in actual]==LANGUAGE_247_ASSET_STEPS and
                     all(step.get("status")=="completed" and step.get("conclusion")=="success" for step in actual),
                     "missing or unsuccessful exact 247 language-only interior comparison")
+        if version=="3.0.248" and name=="installed-windows / build":
+            steps=matching[0].get("steps")
+            require(isinstance(steps,list),"missing 248 native-only asset step inventory")
+            actual=[step for step in steps if isinstance(step,dict) and step.get("name") in NATIVE_248_ASSET_STEPS]
+            require([step.get("name") for step in actual]==NATIVE_248_ASSET_STEPS and
+                    all(step.get("status")=="completed" and step.get("conclusion")=="success" for step in actual),
+                    "missing or unsuccessful exact 248 native-only interior comparison")
         if evidence_at_least(version,"3.0.238") and name=="installed-windows / native-visual":
             steps=matching[0].get("steps")
             require(isinstance(steps,list),"missing Windows PowerShell process tree regression step inventory")
@@ -370,12 +383,13 @@ def verify_public_chapter_246(bundle, provenance):
                         "public 246 Chapter member differs from independent receipt: "+name)
 
 
-def verify_public_chapter_247(bundle,provenance):
+def verify_public_chapter_247(bundle,provenance,version="3.0.247"):
     """All 77 inherited members must match the independent byte receipt."""
     import hashlib
     import zipfile
-    from verify_windows_only_assets import validate_247_provenance, archive_inventory
-    hashes=validate_247_provenance(provenance)
+    from verify_windows_only_assets import validate_247_provenance, validate_248_provenance, archive_inventory
+    require(version in ("3.0.247","3.0.248"),"invalid inherited artwork version")
+    hashes=validate_248_provenance(provenance) if version=="3.0.248" else validate_247_provenance(provenance)
     with zipfile.ZipFile(bundle) as z:
         require(set(hashes).issubset(archive_inventory(z)),"public 247 Chapter catalogue incomplete")
         for name,want in sorted(hashes.items()):
@@ -407,8 +421,8 @@ def verify(directory,publisher_run=None):
     sha,run,pub=validate_provenance(p,files,publisher_run,version)
     if version=="3.0.246":
         verify_public_chapter_246(directory/"AppBundle.zip",p)
-    elif version=="3.0.247":
-        verify_public_chapter_247(directory/"AppBundle.zip",p)
+    elif version in ("3.0.247","3.0.248"):
+        verify_public_chapter_247(directory/"AppBundle.zip",p,version)
     source_gates(sha,run,version)
     publish=api(f"repos/{REPO}/actions/runs/{pub}")
     require(publish.get("name")=="Publish verified Windows-only Michel's Life (destination-owned)"

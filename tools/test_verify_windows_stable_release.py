@@ -114,6 +114,37 @@ class PublicChapterSuccessor(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     v.verify_public_chapter_247(current,{**receipt,"chapter_art_baseline_sha256":"0"*64})
 
+class Native248Successor(unittest.TestCase):
+    def test_native_248_preserves_every_non_version_byte(self):
+        import tempfile,zipfile
+        import verify_windows_only_assets as a
+        expected=a.chapter_246_paths(a.CHAPTER_246_WORLDS,a.CHAPTER_246_PHASES)
+        files={n:b"\xff\xd8"+n.encode()+b"\xff\xd9" for n in expected}
+        files.update({"index.html":b"build 3.0.247","i18n.js":b"approved language","focus-immersive.js":b"approved focus"})
+        updated={**files,"index.html":b"build 3.0.248"}
+        with tempfile.TemporaryDirectory() as tmp:
+            previous=Path(tmp)/"previous.zip";current=Path(tmp)/"current.zip"
+            def write(path,rows):
+                with zipfile.ZipFile(path,"w") as z:
+                    for name,data in rows.items():z.writestr(name,data)
+            write(previous,files);write(current,updated)
+            with self.assertRaisesRegex(ValueError,"pinned predecessor"):
+                a.verify_native_248_successor(previous,current)
+            with patch.object(a,"PREVIOUS_247_BUNDLE_SHA",a.digest(previous)):
+                receipt=a.verify_native_248_successor(previous,current)
+                receipt["native_compositor_handoff_verified"]=True
+                self.assertEqual(len(a.validate_248_provenance(receipt)),77)
+                v.verify_public_chapter_247(current,receipt,"3.0.248")
+                for changed in ({"i18n.js":b"changed"},{"focus-immersive.js":b"changed"},
+                                {"index.html":b"redesign 3.0.248"},{sorted(expected)[0]:b"changed"},{"extra":b"extra"}):
+                    write(current,{**updated,**changed})
+                    with self.assertRaises(ValueError):a.verify_native_248_successor(previous,current)
+                write(current,updated)
+                with self.assertRaises(ValueError):
+                    a.validate_248_provenance({**receipt,"chapter_art_inherited_from":"v3.0.246"})
+                with self.assertRaises(ValueError):
+                    a.validate_248_provenance({**receipt,"chapter_art_regenerated_count":1})
+
 class SplitChannels(unittest.TestCase):
     def test_public_and_source_gate_import_without_site_packages(self):
         # Reproduce the destination runner's early source gate environment.
@@ -326,6 +357,8 @@ class SplitChannels(unittest.TestCase):
         self.check_exact_source_gates("3.0.245")
     def test_246_requires_exact_artwork_regeneration_steps(self):
         self.check_exact_source_gates("3.0.246")
+    def test_248_requires_exact_native_only_interior_steps(self):
+        self.check_exact_source_gates("3.0.248")
     def test_247_requires_exact_language_only_interior_steps(self):
         self.check_exact_source_gates("3.0.247")
     def test_239_requires_exact_successful_process_tree_step(self):
@@ -336,7 +369,7 @@ class SplitChannels(unittest.TestCase):
         checks={"workflow_runs":[dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.GATES]}
         checks["workflow_runs"] += [dict(name=n,head_sha=sha,head_branch="main",event="push",status="completed",conclusion="success") for n in v.WINDOWS_238_GATES]
         phases=[dict(name=n,status="completed",conclusion="success") for n in v.UPGRADE_STEPS]
-        approved=[dict(name=n,status="completed",conclusion="success") for n in (v.LANGUAGE_247_ASSET_STEPS if version=="3.0.247" else v.CONVERGENCE_246_ASSET_STEPS if version=="3.0.246" else v.CONVERGENCE_245_ASSET_STEPS if version=="3.0.245" else v.NATIVE_ONLY_ASSET_STEPS if version=="3.0.244" else v.APPROVED_INTERIOR_STEPS)]
+        approved=[dict(name=n,status="completed",conclusion="success") for n in (v.NATIVE_248_ASSET_STEPS if version=="3.0.248" else v.LANGUAGE_247_ASSET_STEPS if version=="3.0.247" else v.CONVERGENCE_246_ASSET_STEPS if version=="3.0.246" else v.CONVERGENCE_245_ASSET_STEPS if version=="3.0.245" else v.NATIVE_ONLY_ASSET_STEPS if version=="3.0.244" else v.APPROVED_INTERIOR_STEPS)]
         def jobs(steps,upgrade_steps=phases,approved_steps=approved):
             return {"jobs":[dict(name=n,conclusion="success",status="completed",steps=steps if n=="installed-windows / native-visual" else upgrade_steps if n=="installed-windows / upgrade-existing-install" else approved_steps if n=="installed-windows / build" else []) for n in v.JOBS]}
         if version=="3.0.240":
@@ -363,6 +396,10 @@ class SplitChannels(unittest.TestCase):
                         [approved[0],dict(approved[1],conclusion="skipped")],
                         [approved[0],dict(approved[1],conclusion="failure")]):
                 with self.subTest(artwork_steps=bad),patch.object(v,"api",side_effect=[src,jobs([],approved_steps=bad)]),self.assertRaisesRegex(ValueError,"246 Chapter"):
+                    v.source_gates(sha,12,version)
+        if version=="3.0.248":
+            for bad in ([],approved[:1],approved[::-1],approved+[approved[0]], [approved[0],dict(approved[1],conclusion="skipped")]):
+                with self.subTest(native_steps=bad),patch.object(v,"api",side_effect=[src,jobs([],approved_steps=bad)]),self.assertRaisesRegex(ValueError,"248 native-only"):
                     v.source_gates(sha,12,version)
         if version=="3.0.247":
             for bad in (None,[],approved[:1],approved[::-1],approved+[approved[0]],
