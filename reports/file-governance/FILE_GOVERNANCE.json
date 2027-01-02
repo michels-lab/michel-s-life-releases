@@ -21,7 +21,7 @@
     "UNKNOWN_PURPOSE": 27
   },
   "finding_total": 27,
-  "inventory_fingerprint": "c05e1147468d6cc02cf640ff998b7e0db647634dd2584f8d1d9fa5dd0dba9b1f",
+  "inventory_fingerprint": "d0e779d09f3ae5285a654e3a5f5e88b85ad3b43d65d7e33d5231c8cd3c6cd930",
   "evidence_fingerprint": "10198922a685b21e8c79d0c49eb56dfc2951062679b54939ec58189956745cc4",
   "files": [
     {
@@ -155,7 +155,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "91057b68255c887e53bde88d9ef82651ce57cfee"
+      "blob": "aa0c7f87b3da5cbf6779be9d854a835ac0812d51"
     },
     {
       "path": ".github/workflows/publisher-v3231-preflight.yml",
@@ -190,7 +190,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "b08215996bd87da6b86a60e7db95db73109f0295"
+      "blob": "7f567a297ce7105e97f520a8036b75719b6e23d3"
     },
     {
       "path": ".github/workflows/windows-only-publisher-preflight.yml",
@@ -239,7 +239,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "a24fe5bee9e3a7effc3610a46c05d37a92d4136c"
+      "blob": "5e21ae04086cbb2f62992bdc8cd56d4ca2f8cbaa"
     },
     {
       "path": ".michelslab/release-intents/life-android-v023.txt",
@@ -638,7 +638,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "44d437856793fe32ba4b01fabec8d2ead25b8db6"
+      "blob": "14c5fb567471c16aa299d5eb4d1ce6a14740faad"
     },
     {
       "path": "tools/verify_latest_life_release.py",
@@ -652,14 +652,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c335a2c39d5029857883142af7627281a6bcc7fe"
+      "blob": "3345431fdd16d915d0551b85e5f970ce7d6e41a9"
     },
     {
       "path": "tools/verify_windows_stable_release.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c8bd4a7c11f5bcab1f0a0e3bd61f4fb02d2db13b"
+      "blob": "6641ee0d7ea6e5b30b796ed3430b75a8e827b7fd"
     }
   ],
   "findings": [
