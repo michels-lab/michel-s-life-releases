@@ -1,20 +1,20 @@
 {
-  "version": "3.0.247",
-  "source_sha": "7bb9611c39abbd6125c93ade8335d6f78ad3e62c",
-  "source_run": 49862872976,
+  "version": "3.0.248",
+  "source_sha": "6c6631ac1cf76429a167e0804cafa9cbb81ec278",
+  "source_run": 53298288846,
   "artifacts": {
     "windows-installed-native-visual": {
-      "id": 17031400493,
-      "digest": "sha256:ab47e6f5e2e00035140c9ecb7a982f272ccb959b64b89dd7183aee76a9515813"
+      "id": 18467100023,
+      "digest": "sha256:3fdb67745490ad263d36f33cd2b40158344982174a6559eb9c5dfe1bfff76cd1"
     },
     "windows-installed-upgrade-proof": {
-      "id": 17030533988,
-      "digest": "sha256:ccdae42866620186a0ec8049de87dc3ab370f6ec6f8d88976faccc127f6ca91a"
+      "id": 18466735846,
+      "digest": "sha256:70ee8cc20728e9527876ba7e33b536d8e2f23d992420ea1042c383e5d5a3433e"
     },
-    "MichelsLife-Windows-v3.0.247": {
-      "id": 17030359597,
-      "digest": "sha256:c5537105ae8d7e167530a42a7f54782a40df0c0c1a18946ae08196e469459333"
+    "MichelsLife-Windows-v3.0.248": {
+      "id": 18466531189,
+      "digest": "sha256:2bd663b2f2045c662015c7b460efc167dc67de521864b655c002a6a3fb1e4b2b"
     }
   },
-  "purpose": "Final exact main 3.0.247; 17/17 workflows and 4/4 installed jobs successful. Independent byte verification, language recovery, unchanged 246 packaged resources and installed upgrade; no publication."
+  "purpose": "Final exact main 3.0.248; 17/17 workflows and 4/4 installed jobs PASS. Independent actual byte verification, audio recovery and clean installer, unchanged 247 packaged resources and installed upgrade; no publication. Preserve official Android Direct 0.2.24."
 }
