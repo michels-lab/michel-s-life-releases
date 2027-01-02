@@ -38,7 +38,9 @@ UPGRADE_PINS = {"3.0.236": ("3.0.235", "v3.0.235-android-v0.2.24",
                 "3.0.246": ("3.0.245","v3.0.245",
                             "8c0cba973cf3e3ea16dd3ffb7adf874a4971c4f053c9e62ecd0394a1820ace38"),
                 "3.0.247": ("3.0.246","v3.0.246",
-                            "bb38f0ebc35a07d4b49ad02118f4f33fba813e30e1cc948c9be553b364dfc7ab")}
+                            "bb38f0ebc35a07d4b49ad02118f4f33fba813e30e1cc948c9be553b364dfc7ab"),
+                "3.0.248": ("3.0.247","v3.0.247",
+                            "a73178229587fa07358d88251e9e1822871db2c552663a353c2500e94b886636")}
 PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a53b071863d4fa8",
                   "3.0.238": "bda808651962d05477d01bdf0d54d735cbaac8cde6975f9a30ac1fe8d470ebb3",
                   "3.0.239": "6b3bd563f0f9818d0523dc35ee23ab6a2038a6ca4d97d67f6b926606bd1472f7",
@@ -49,7 +51,8 @@ PRIOR_EXE_PINS = {"3.0.237": "f62ca69764061ef497b394dfc6654c15ac123b44320c48485a
                   "3.0.244": "082c9fd67373fe259df42e1bceae5342de351723406eaf2fa3ba5cbd1ee10328",
                   "3.0.245": "4fd332fdb3a049fa895f38f435da540b5cbf7eab1da816e2b25fc8a2b794ae7d",
                   "3.0.246": "1328e22f0019c4e640e08d8d609cddf917526bb307cbdf0ccab1bae045a7d597",
-                  "3.0.247": "3820b35b7dcd9351f99e762d1b8683d0a93d9dba33101b334de1a19e309b8d12"}
+                  "3.0.247": "3820b35b7dcd9351f99e762d1b8683d0a93d9dba33101b334de1a19e309b8d12",
+                  "3.0.248": "2b1a9efc2422e762971f51d40623342610fa9b2520e0b281ebd34db3acc023d1"}
 
 RUNTIME_REPAIR_FLAGS = (
     "same_length_corruption","missing_focus_script","exact_index_restored",
@@ -651,6 +654,40 @@ def validate_247_provenance(p):
             "247 inherited artwork/compositor provenance missing or contradictory")
     return hashes
 
+PREVIOUS_247_BUNDLE_SHA="b0d5dd4e5a04b63888d4e9d5f893e4d75a817878a7752e69cc8a34ee0ecf86c0"
+
+def verify_native_248_successor(previous,bundle):
+    """Independently verify the native-only candidate; every other byte is inherited."""
+    require(previous is not None and previous.is_file()
+            and digest(previous)==PREVIOUS_247_BUNDLE_SHA,"248 pinned predecessor bundle mismatch")
+    expected=chapter_246_paths(CHAPTER_246_WORLDS,CHAPTER_246_PHASES)
+    with zipfile.ZipFile(previous) as old, zipfile.ZipFile(bundle) as new:
+        a,b=archive_inventory(old),archive_inventory(new)
+        require(a==b and (expected|{"index.html","i18n.js"}).issubset(a),"248 changed or incomplete asset inventory")
+        old_index=old.read("index.html").decode("utf-8").replace("\r\n","\n")
+        index=new.read("index.html").decode("utf-8").replace("\r\n","\n")
+        require("3.0.247" in old_index and "3.0.248" in index and old_index.replace("3.0.247","3.0.248")==index,
+                "248 index differs beyond version metadata")
+        hashes={}
+        for name in sorted(a-{"index.html"}):
+            data=new.read(name)
+            require(data==old.read(name),"248 unrelated resource changed: "+name)
+            if name in expected:
+                require(len(data)>=4 and data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9"),
+                        "248 inherited Chapter JPEG invalid: "+name)
+                hashes[name]=hashlib.sha256(data).hexdigest()
+    return {"chapter_art_inherited_from":"v3.0.247","chapter_art_baseline_sha256":PREVIOUS_247_BUNDLE_SHA,
+            "chapter_art_catalogue_count":77,"chapter_art_preserved_count":77,
+            "chapter_art_regenerated_count":0,"chapter_art_inherited_hashes":hashes}
+
+def validate_248_provenance(p):
+    require(p.get("chapter_art_inherited_from")=="v3.0.247"
+            and p.get("chapter_art_baseline_sha256")==PREVIOUS_247_BUNDLE_SHA,
+            "248 inherited baseline mismatch")
+    # Reuse the complete existing structural checks; original provenance is immutable.
+    return validate_247_provenance({**p,"chapter_art_inherited_from":"v3.0.246",
+                                    "chapter_art_baseline_sha256":PREVIOUS_246_BUNDLE_SHA})
+
 def verify(windows, visual, upgrade, dist, version, source_sha, source_run, android_tag, previous_bundle=None):
     require(VERSION.fullmatch(version) and version in UPGRADE_PINS, "invalid or unpinned next Windows version")
     prior_version, prior_tag, prior_hash = UPGRADE_PINS[version]
@@ -769,6 +806,10 @@ def verify(windows, visual, upgrade, dist, version, source_sha, source_run, andr
         extra.update(verify_language_successor(previous_bundle,windows/"AppBundle.zip"))
         extra.update(verify_compositor_246(manifest))
         validate_247_provenance(extra)
+    elif version=="3.0.248":
+        extra.update(verify_native_248_successor(previous_bundle,windows/"AppBundle.zip"))
+        extra.update(verify_compositor_246(manifest))
+        validate_248_provenance(extra)
     if evidence_at_least(version,"3.0.238"):
         extra["native_startup_brand_capture_sha256"]=verify_startup_brand(visual,manifest)
         if evidence_at_least(version,"3.0.239"):
