@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 96,
-  "classified_files_total": 91,
+  "tracked_files_total": 97,
+  "classified_files_total": 92,
   "docs_content_inspected": 8,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,15 +14,15 @@
     "index": 1,
     "source": 8,
     "test": 13,
-    "unknown": 27,
+    "unknown": 28,
     "workflow": 25
   },
   "finding_counts": {
-    "UNKNOWN_PURPOSE": 27
+    "UNKNOWN_PURPOSE": 28
   },
-  "finding_total": 27,
-  "inventory_fingerprint": "d0e779d09f3ae5285a654e3a5f5e88b85ad3b43d65d7e33d5231c8cd3c6cd930",
-  "evidence_fingerprint": "10198922a685b21e8c79d0c49eb56dfc2951062679b54939ec58189956745cc4",
+  "finding_total": 28,
+  "inventory_fingerprint": "2732226679c595cd3525054746948397de1e2a0248fa3f095baa5b4620ab5892",
+  "evidence_fingerprint": "052307a75df481ef475896ffc2e91eba7f62df85c2b35989b6f7034a5486e84b",
   "files": [
     {
       "path": ".github/workflows/file-governance-audit.yml",
@@ -431,6 +431,13 @@
       "blob": "97edb82da016d1b855bc2a46a06b5ff634813ef5"
     },
     {
+      "path": ".michelslab/release-intents/windows-only-v3.0.248.txt",
+      "role": "unknown",
+      "purpose": "function unknown: owner classification required",
+      "certainty": "unknown",
+      "blob": "c41136056fce529008bca388c53fc422ff205ba4"
+    },
+    {
       "path": "AGENTS.md",
       "role": "agent",
       "purpose": "assistant role/instructions",
@@ -456,14 +463,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "01e1ba65cc852de31e040c986fbceb16e14d1148"
+      "blob": "b8bcf798cab503a52c3a18abe6c713a70457b854"
     },
     {
       "path": "RELEASE_AUDIT_LOG.md",
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "5b3556b882e5384f9a797804898d76cd464d70c8"
+      "blob": "03313a28ba528b61ea836b7a26a5e5d39d6464ce"
     },
     {
       "path": "docs/GRANADA_DISTRIBUTION_PLUGIN_AUDIT_2026-10-21.md",
@@ -902,6 +909,15 @@
       "code": "UNKNOWN_PURPOSE",
       "severity": "review",
       "path": ".michelslab/release-intents/windows-only-v3.0.247.txt",
+      "observation": "No reliable purpose category from path",
+      "recommendation": "Declare role after reviewing usage",
+      "state": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "894596dd31fdd18c",
+      "code": "UNKNOWN_PURPOSE",
+      "severity": "review",
+      "path": ".michelslab/release-intents/windows-only-v3.0.248.txt",
       "observation": "No reliable purpose category from path",
       "recommendation": "Declare role after reviewing usage",
       "state": "REVIEW_REQUIRED"
